@@ -27,6 +27,16 @@ public class LiveGitHubTests
     }
 
     [LiveFact]
+    public async Task Device_flow_is_enabled_for_the_configured_github_app()
+    {
+        // Asks GitHub for a sign-in code (never approved; it simply expires). Proves the client ID + device flow setting.
+        var flow = new DMTVR.Launcher.Core.Auth.DeviceFlow(GitHubReleaseClient.CreateHttpClient("0.1.0-test"), "Iv23lixN6sgj0A6w6Ugw");
+        var code = await flow.StartAsync(default);
+        Assert.Matches("^[A-Z0-9]{4}-[A-Z0-9]{4}$", code.UserCode);
+        Assert.StartsWith("https://github.com/login/device", code.VerificationUri);
+    }
+
+    [LiveFact]
     public async Task Private_playtest_repository_is_hidden_without_sign_in()
     {
         var r = await Client().GetReleasesAsync(new RepositoryRef("m3ll0wSm0ke", "DMTVR-Playtest"), null, null, default);
