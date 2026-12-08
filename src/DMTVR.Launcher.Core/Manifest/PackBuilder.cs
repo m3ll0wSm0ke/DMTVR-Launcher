@@ -11,7 +11,7 @@ public static class PackBuilder
     /// <summary>Never shipped, whatever the build folder contains: player data, debug info, the owner's dev key.</summary>
     public static readonly string[] AlwaysExcluded =
     {
-        "Saves/", "Logs/", "DMTVR_Data/UWBCache*", "DMTVR_BurstDebugInformation_DoNotShip/",
+        "Saves/", "Logs/", "DMTVR_Data/UWBCache*", "DMTVR_BurstDebugInformation_DoNotShip/", "DMTVR_BackUpThisFolder_ButDontShipItWithYourGame/",
         InstallRecord.FileName, ".dmtvr-manifest.json*", ".dmtvr-staging/", ".dmtvr/",
     };
 

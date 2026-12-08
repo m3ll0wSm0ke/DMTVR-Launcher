@@ -8,6 +8,7 @@ namespace DMTVR.Launcher.App.Services;
 public interface IShell
 {
     string? PickFolder(string title, string? initialDirectory);
+    string? PickSaveFile(string title, string defaultName, string filter);
     void OpenUrl(string url);
     void OpenFolder(string path);
 }
@@ -19,6 +20,12 @@ public sealed class WindowsShell : IShell
         var dlg = new OpenFolderDialog { Title = title, Multiselect = false };
         if (!string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory)) dlg.InitialDirectory = initialDirectory;
         return dlg.ShowDialog() == true ? dlg.FolderName : null;
+    }
+
+    public string? PickSaveFile(string title, string defaultName, string filter)
+    {
+        var dlg = new SaveFileDialog { Title = title, FileName = defaultName, Filter = filter, AddExtension = true, OverwritePrompt = true };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
     }
 
     /// <summary>Opens only https links (all of which come from the launcher's own configuration).</summary>

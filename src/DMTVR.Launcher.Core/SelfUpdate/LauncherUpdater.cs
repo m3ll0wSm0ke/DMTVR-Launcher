@@ -106,21 +106,25 @@ public sealed class LauncherUpdater
     }
 
     /// <summary>
-    /// Puts <paramref name="newExe"/> where <paramref name="currentExe"/> is. Windows lets a running program be renamed,
+    /// Puts <paramref name="newExe"/> where <paramref name="currentExe"/> is. The new exe is first copied next to the old
+    /// one (<c>.new</c>, same folder, so what follows are two instant renames). Windows lets a running program be renamed,
     /// so the running launcher moves aside to <c>.old</c> (deleted on the next start) and the new one takes its name.
     /// If the new file can't be placed, the old one goes back.
     /// </summary>
     public static void Apply(string currentExe, string newExe)
     {
+        var staged = currentExe + ".new";
         var old = currentExe + ".old";
+        File.Copy(newExe, staged, overwrite: true);   // the slow part, while the current launcher is still in place
         if (File.Exists(old)) File.Delete(old);
         File.Move(currentExe, old);
-        try { File.Move(newExe, currentExe); }
+        try { File.Move(staged, currentExe); }
         catch
         {
             File.Move(old, currentExe);
             throw;
         }
+        try { File.Delete(newExe); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Puts the previous launcher back if the new one couldn't be started.</summary>
@@ -135,8 +139,11 @@ public sealed class LauncherUpdater
     /// <summary>Removes the previous launcher left by an update (it can't be deleted while it is still running).</summary>
     public static void CleanUp(string currentExe)
     {
-        try { if (File.Exists(currentExe + ".old")) File.Delete(currentExe + ".old"); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        foreach (var leftover in new[] { currentExe + ".old", currentExe + ".new" })
+        {
+            try { if (File.Exists(leftover)) File.Delete(leftover); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     static void TryDelete(string dir)

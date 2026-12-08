@@ -96,6 +96,7 @@ public sealed partial class MainViewModel
             IsChecking = false;
             Refresh();
         }
+        MaybeAutoUpdate();
         await CheckLauncherAsync(force);
     }
 

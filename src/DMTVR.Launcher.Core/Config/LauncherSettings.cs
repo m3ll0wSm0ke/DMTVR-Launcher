@@ -22,6 +22,12 @@ public sealed class LauncherSettings
     /// <summary>"stable" (default) or another channel from the configuration, e.g. "playtest".</summary>
     public string Channel { get; set; } = "stable";
     public bool AutoCheckForUpdates { get; set; } = true;
+    /// <summary>When an update is found (and the game isn't running), start downloading it without a click.</summary>
+    public bool AutoDownloadUpdates { get; set; }
+    /// <summary>Download speed limit in MB/s; 0 = no limit.</summary>
+    public int DownloadLimitMBps { get; set; }
+
+    public static readonly int[] DownloadLimits = { 0, 1, 2, 5, 10, 25, 50, 100 };
 
     /// <summary>Fixes anything out of range; returns the list of corrections made (for the log).</summary>
     public List<string> Sanitize()
@@ -36,6 +42,7 @@ public sealed class LauncherSettings
         { fixes.Add("launch arguments cleared (too long or control characters)"); LaunchArguments = ""; }
         if (string.IsNullOrWhiteSpace(Channel) || Channel.Length > 32 || !Channel.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
         { fixes.Add("channel reset to stable"); Channel = "stable"; }
+        if (!DownloadLimits.Contains(DownloadLimitMBps)) { fixes.Add($"download limit {DownloadLimitMBps} reset to no limit"); DownloadLimitMBps = 0; }
         return fixes;
     }
 }

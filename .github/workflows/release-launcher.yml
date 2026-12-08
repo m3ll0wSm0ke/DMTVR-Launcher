@@ -1,0 +1,70 @@
+name: Release launcher
+# Publishes a launcher release when a version tag (vX.Y.Z) is pushed: test, build the single-file exe, sign the
+# launcher manifest with the key held in the protected "release" environment, create the GitHub Release.
+# Installed launchers then update themselves from it. Game builds are NOT published here (see
+# docs/RELEASE_PUBLISHING_GUIDE.md: they are built and published from the developer's PC).
+on:
+  push:
+    tags: [ 'v*' ]
+permissions:
+  contents: write
+concurrency:
+  group: release-launcher
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip if this release already exists (published from the developer's PC)
+        id: exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) { "skip=true" >> $env:GITHUB_OUTPUT; Write-Host "Release exists; nothing to do." } else { "skip=false" >> $env:GITHUB_OUTPUT }
+          exit 0
+      - uses: actions/setup-dotnet@v4
+        if: steps.exists.outputs.skip != 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Tag must match the version in Directory.Build.props
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { Write-Error "Tag $env:GITHUB_REF_NAME does not match <Version>$v</Version>."; exit 1 }
+          $notes = "docs/release-notes/launcher-$v.md"
+          if (-not (Test-Path $notes)) { Write-Error "Missing $notes (release notes are required)."; exit 1 }
+      - name: Test
+        if: steps.exists.outputs.skip != 'true'
+        run: dotnet test -c Release
+      - name: Build single-file launcher
+        if: steps.exists.outputs.skip != 'true'
+        run: dotnet publish src/DMTVR.Launcher.App -c Release -o publish
+      - name: Sign launcher manifest
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+          SIGNING_KEY_ID: ${{ vars.MANIFEST_KEY_ID }}
+        run: |
+          if (-not $env:SIGNING_KEY) { Write-Error "The MANIFEST_SIGNING_KEY secret isn't set in the 'release' environment. Publish from the PC with tools/publish_launcher.sh, or add the secret (docs/SECURITY_AND_SIGNING.md)."; exit 1 }
+          $id = if ($env:SIGNING_KEY_ID) { $env:SIGNING_KEY_ID } else { "dmtvr-2026-12" }
+          $key = Join-Path $env:RUNNER_TEMP "signing.pem"
+          try {
+            Set-Content -Path $key -Value $env:SIGNING_KEY -NoNewline
+            dotnet run --project src/DMTVR.Launcher.Publisher -c Release -- sign-launcher --exe "publish/DMTVR Launcher.exe" --out out --key $key --key-id $id
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } finally { Remove-Item $key -ErrorAction SilentlyContinue }
+      - name: Create release
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --title "D.M.TVR Launcher $v" --notes-file "docs/release-notes/launcher-$v.md" `
+            out/DMTVR-Launcher.exe out/launcher-manifest.json out/launcher-manifest.json.sig

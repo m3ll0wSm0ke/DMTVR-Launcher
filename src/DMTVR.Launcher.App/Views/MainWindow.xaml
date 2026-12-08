@@ -282,7 +282,7 @@
                         <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="28"/>
                         <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12" HorizontalAlignment="Right" Command="{Binding CloseSettingsCommand}" ToolTip="Close settings"/>
                     </Grid>
-                    <ScrollViewer Grid.Row="1" Margin="0,24,-16,12" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" Margin="0,24,-16,12" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,16,8">
                             <TextBlock Text="GAME INSTALLATION" Style="{StaticResource SectionTitle}"/>
                             <TextBlock Text="Install folder" Style="{StaticResource Label}"/>
@@ -338,6 +338,16 @@
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,26"/>
                             <TextBlock Text="UPDATES" Style="{StaticResource SectionTitle}"/>
                             <CheckBox Style="{StaticResource Switch}" Content="Check for updates when the launcher opens" IsChecked="{Binding AutoCheck}"/>
+                            <CheckBox Style="{StaticResource Switch}" Margin="0,14,0,0" Content="Download updates automatically" IsChecked="{Binding AutoDownload}"/>
+                            <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,4,60,0" Text="Only while the game is closed. Updates are installed in one checked step; the previous version is kept."/>
+                            <TextBlock Text="Download speed" Style="{StaticResource Label}" Margin="0,18,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Content="&#xE738;" Command="{Binding SlowerDownloadsCommand}" ToolTip="Slower (leave bandwidth for other things)"/>
+                                <Border Width="110" Height="34" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="6,0">
+                                    <TextBlock Text="{Binding DownloadLimitText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"/>
+                                </Border>
+                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Content="&#xE710;" Command="{Binding FasterDownloadsCommand}" ToolTip="Faster"/>
+                            </StackPanel>
                             <StackPanel Visibility="{Binding CanUsePrivateChannels, Converter={StaticResource Vis}}" Margin="0,18,0,0">
                                 <TextBlock Text="Release channel" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <Border Height="40" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="3" HorizontalAlignment="Left">
@@ -365,7 +375,11 @@
                             <TextBlock Text="LAUNCHER" Style="{StaticResource SectionTitle}"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button Style="{StaticResource SecondaryButton}" Content="Open logs" Command="{Binding OpenLogsCommand}"/>
-                                <Button Margin="8,0,0,0" Command="{Binding ResetConfigurationCommand}">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Export diagnostics" Margin="8,0,0,0" Command="{Binding ExportDiagnosticsCommand}"
+                                        ToolTip="Saves logs, versions and a network check to a zip you choose. Nothing is sent anywhere."/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Command="{Binding ResetConfigurationCommand}">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
                                             <Setter Property="Content" Value="Reset launcher settings"/>

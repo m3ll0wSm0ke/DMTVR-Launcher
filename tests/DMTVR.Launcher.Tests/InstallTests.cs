@@ -271,6 +271,28 @@ public class DownloaderTests
     }
 
     [Fact]
+    public async Task Speed_limit_holds_the_download_to_the_chosen_rate()
+    {
+        using var dir = new TempDir();
+        var data = RandomNumberGenerator.GetBytes(1_000_000);
+        var server = new FileServer();
+        server.Files["https://github.com/f.zip"] = data;
+        var waits = new List<TimeSpan>();
+        var d = new FileDownloader(new HttpClient(server), (t, _) => { waits.Add(t); return Task.CompletedTask; })
+        { MaxBytesPerSecond = () => 250_000 };
+        await d.DownloadAsync(new DownloadSource(new Uri("https://github.com/f.zip"), null, false), Path.Combine(dir.Path, "f.zip"), data.Length,
+            Convert.ToHexStringLower(SHA256.HashData(data)), _ => { }, default);
+        // 1 MB at 250 KB/s: by the last chunk the downloader has to be holding back to about 4 seconds in total.
+        Assert.InRange(waits.Max().TotalSeconds, 3.0, 4.05);
+
+        waits.Clear();
+        var unlimited = new FileDownloader(new HttpClient(server), (t, _) => { waits.Add(t); return Task.CompletedTask; }) { MaxBytesPerSecond = () => 0 };
+        await unlimited.DownloadAsync(new DownloadSource(new Uri("https://github.com/f.zip"), null, false), Path.Combine(dir.Path, "g.zip"), data.Length,
+            Convert.ToHexStringLower(SHA256.HashData(data)), _ => { }, default);
+        Assert.Empty(waits);
+    }
+
+    [Fact]
     public async Task Plain_http_is_refused()
     {
         await Assert.ThrowsAsync<IntegrityException>(() => Downloader(new FileServer()).DownloadAsync(

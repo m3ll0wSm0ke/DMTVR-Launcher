@@ -20,6 +20,8 @@ public sealed class FileDownloader
     readonly Func<TimeSpan, CancellationToken, Task> m_Delay;
     public int MaxAttempts { get; init; } = 4;
     public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(30);
+    /// <summary>Speed limit in bytes per second (read on every chunk, so it can change mid-download); 0 or less = none.</summary>
+    public Func<long>? MaxBytesPerSecond { get; init; }
 
     public FileDownloader(HttpClient http, Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
@@ -96,6 +98,8 @@ public sealed class FileDownloader
         await using var body = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         var buffer = new byte[1 << 18];
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        long sinceClock = 0, limitSeen = 0;
         while (true)
         {
             stall.CancelAfter(StallTimeout);
@@ -105,6 +109,15 @@ public sealed class FileDownloader
             if (n == 0) break;
             await file.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
             onBytes(n);
+            // Speed limit: wait until the bytes so far fit the allowed rate.
+            long limit = MaxBytesPerSecond?.Invoke() ?? 0;
+            if (limit != limitSeen) { limitSeen = limit; clock.Restart(); sinceClock = 0; }
+            sinceClock += n;
+            if (limit > 0)
+            {
+                var due = TimeSpan.FromSeconds((double)sinceClock / limit) - clock.Elapsed;
+                if (due > TimeSpan.Zero) await m_Delay(due, ct).ConfigureAwait(false);
+            }
             if (file.Length > expectedSize) throw new IntegrityException("The server sent more data than expected.");
         }
     }

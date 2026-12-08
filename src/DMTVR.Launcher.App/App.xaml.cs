@@ -51,7 +51,8 @@ public partial class App : Application
         // Big downloads: no overall timeout (a 1 GB pack can take a while); FileDownloader's stall timeout catches dead links.
         var downloads = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
         downloads.Timeout = Timeout.InfiniteTimeSpan;
-        vm.AttachInstaller(new Core.Install.GameInstaller(new Core.Install.FileDownloader(downloads), m_Log, config.ManifestKeys, config.GameId),
+        var gameDownloader = new Core.Install.FileDownloader(downloads) { MaxBytesPerSecond = () => vm.DownloadLimitBytesPerSecond };
+        vm.AttachInstaller(new Core.Install.GameInstaller(gameDownloader, m_Log, config.ManifestKeys, config.GameId),
                            new Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId),
                            new Core.Install.PendingJobStore(Path.Combine(paths.Root, "pending-job.json")));
         var window = new MainWindow(vm);
@@ -67,6 +68,7 @@ public partial class App : Application
             {
                 if (settings) vm.OpenSettingsCommand.Execute(null);
                 await Task.Delay(600);
+                if (e.Args.Contains("--settings-bottom") && window.FindName("SettingsScroll") is System.Windows.Controls.ScrollViewer sv) sv.ScrollToEnd();
                 for (int i = 0; i < 100 && vm.IsChecking; i++) await Task.Delay(100);
                 await Task.Delay(300);
                 Snapshot(window, file);
