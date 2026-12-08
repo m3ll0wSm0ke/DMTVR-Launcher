@@ -1,0 +1,87 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DMTVR.Launcher.Core.Diagnostics;
+using DMTVR.Launcher.Core.Install;
+
+namespace DMTVR.Launcher.Core.Config;
+
+public enum DisplayMode { VirtualReality, FlatScreen }
+
+/// <summary>The player's settings (settings.json). Every field is validated on load.</summary>
+public sealed class LauncherSettings
+{
+    public const int CurrentSchema = 1;
+    public const int MaxLaunchArgumentsLength = 1024;
+
+    public int Schema { get; set; } = CurrentSchema;
+    /// <summary>Install folder; null until the player chooses one or the launcher installs the game.</summary>
+    public string? InstallDirectory { get; set; }
+    public DisplayMode DisplayMode { get; set; } = DisplayMode.VirtualReality;
+    /// <summary>Extra command-line arguments for the game, added after the launcher's own.</summary>
+    public string LaunchArguments { get; set; } = "";
+
+    /// <summary>Fixes anything out of range; returns the list of corrections made (for the log).</summary>
+    public List<string> Sanitize()
+    {
+        var fixes = new List<string>();
+        if (Schema != CurrentSchema) { fixes.Add($"schema {Schema} -> {CurrentSchema}"); Schema = CurrentSchema; }
+        if (InstallDirectory is not null && !PathGuard.IsUsableInstallDirectory(InstallDirectory, out var why))
+        { fixes.Add($"install folder dropped ({why})"); InstallDirectory = null; }
+        if (!Enum.IsDefined(DisplayMode)) { fixes.Add("display mode reset"); DisplayMode = DisplayMode.VirtualReality; }
+        LaunchArguments ??= "";
+        if (LaunchArguments.Length > MaxLaunchArgumentsLength || LaunchArguments.Any(char.IsControl))
+        { fixes.Add("launch arguments cleared (too long or control characters)"); LaunchArguments = ""; }
+        return fixes;
+    }
+}
+
+/// <summary>Loads and saves settings.json; a damaged file is kept aside and replaced by defaults.</summary>
+public sealed class SettingsStore
+{
+    readonly string m_File;
+    readonly ILog m_Log;
+
+    static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+        PropertyNameCaseInsensitive = true,
+    };
+
+    public SettingsStore(string file, ILog log) { m_File = file; m_Log = log; }
+
+    public LauncherSettings Load()
+    {
+        if (!File.Exists(m_File)) return new LauncherSettings();
+        try
+        {
+            var s = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(m_File), Json)
+                    ?? throw new JsonException("null document");
+            foreach (var fix in s.Sanitize()) m_Log.Warn($"Settings corrected: {fix}");
+            return s;
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            var aside = m_File + $".damaged-{DateTime.UtcNow:yyyyMMddHHmmss}";
+            try { File.Move(m_File, aside); } catch (Exception) { /* keep going with defaults */ }
+            m_Log.Error($"Settings file was damaged ({e.Message}); kept a copy at {aside} and started from defaults.");
+            return new LauncherSettings();
+        }
+    }
+
+    /// <summary>Writes to a temporary file first, then swaps it in, so a crash never leaves half a file.</summary>
+    public void Save(LauncherSettings settings)
+    {
+        settings.Sanitize();
+        Directory.CreateDirectory(Path.GetDirectoryName(m_File)!);
+        var tmp = m_File + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Json));
+        File.Move(tmp, m_File, overwrite: true);
+    }
+
+    public void Reset()
+    {
+        if (File.Exists(m_File)) File.Delete(m_File);
+        m_Log.Info("Launcher configuration reset to defaults.");
+    }
+}

@@ -1,0 +1,215 @@
+<Window x:Class="DMTVR.Launcher.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:DMTVR.Launcher.App.ViewModels"
+        Title="D.M.TVR Launcher" Width="1280" Height="760" MinWidth="1060" MinHeight="660"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg0}"
+        FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
+        Icon="/Assets/dmtvr.ico" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Vis"/>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="44"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ HERO (behind the title bar too) ============ -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" ClipToBounds="True">
+            <Image Source="/Assets/hero.jpg" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Right"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+            <!-- Readability scrims: left for the text column, bottom into the footer, top under the title bar. -->
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F20B0C0F" Offset="0"/>
+                        <GradientStop Color="#D90B0C0F" Offset="0.30"/>
+                        <GradientStop Color="#590B0C0F" Offset="0.62"/>
+                        <GradientStop Color="#000B0C0F" Offset="0.85"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#B30B0C0F" Offset="0"/>
+                        <GradientStop Color="#000B0C0F" Offset="0.16"/>
+                        <GradientStop Color="#000B0C0F" Offset="0.55"/>
+                        <GradientStop Color="#FF0B0C0F" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+        </Grid>
+
+        <!-- ============ TITLE BAR ============ -->
+        <Grid Grid.Row="0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                <Image Source="/Assets/logo-mark.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="D.M.TVR" Margin="10,0,0,0" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                <TextBlock Text="LAUNCHER" Margin="8,1,0,0" Style="{StaticResource Eyebrow}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource IconButton}" Command="{Binding OpenGitHubCommand}" ToolTip="D.M.TVR on GitHub"
+                        Visibility="{Binding HasGitHub, Converter={StaticResource Vis}}" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center">
+                    <Path Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          Data="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59 0.4 0.07 0.55-0.17 0.55-0.38 0-0.19-0.01-0.82-0.01-1.49-2.01 0.37-2.53-0.49-2.69-0.94-0.09-0.23-0.48-0.94-0.82-1.13-0.28-0.15-0.68-0.52-0.01-0.53 0.63-0.01 1.08 0.58 1.23 0.82 0.72 1.21 1.87 0.87 2.33 0.66 0.07-0.52 0.28-0.87 0.51-1.07-1.78-0.2-3.64-0.89-3.64-3.95 0-0.87 0.31-1.59 0.82-2.15-0.08-0.2-0.36-1.02 0.08-2.12 0 0 0.67-0.21 2.2 0.82 0.64-0.18 1.32-0.27 2-0.27 0.68 0 1.36 0.09 2 0.27 1.53-1.04 2.2-0.82 2.2-0.82 0.44 1.1 0.16 1.92 0.08 2.12 0.51 0.56 0.82 1.27 0.82 2.15 0 3.07-1.87 3.75-3.65 3.95 0.29 0.25 0.54 0.73 0.54 1.48 0 1.07-0.01 1.93-0.01 2.2 0 0.21 0.15 0.46 0.55 0.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Content="&#xE713;" Command="{Binding OpenSettingsCommand}" ToolTip="Settings"
+                        WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,10,0" VerticalAlignment="Center"/>
+                <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="0,0,4,0"/>
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimise"/>
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Maximise"/>
+                <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Close"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ============ MAIN ============ -->
+        <Grid Grid.Row="1" Margin="64,0,48,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel VerticalAlignment="Bottom" MaxWidth="600" HorizontalAlignment="Left">
+                <TextBlock Text="VR  ·  FLAT SCREEN  ·  WINDOWS" Style="{StaticResource Eyebrow}" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="{Binding GameName}" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="76" Margin="-3,2,0,0"/>
+                <TextBlock Text="{Binding Description}" Style="{StaticResource Body}" FontSize="15" LineHeight="24" Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Left" Foreground="#C9CED6"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,30,0,0">
+                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryEnabled}"/>
+                    <Border Margin="12,0,0,0" Height="56" CornerRadius="4" Background="#CC121419" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="4">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" Content="VR" GroupName="Mode" IsChecked="{Binding IsVrMode}" ToolTip="Play in your headset (Quest Link / SteamVR)"/>
+                            <RadioButton Style="{StaticResource Segment}" Content="FLAT SCREEN" GroupName="Mode" IsChecked="{Binding IsFlatMode}" ToolTip="Play on your monitor with keyboard + mouse or a controller"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="2,16,0,0">
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource TextFaint}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusTone}" Value="{x:Static vm:StatusTone.Good}"><Setter Property="Fill" Value="{StaticResource Accent}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusTone}" Value="{x:Static vm:StatusTone.Warn}"><Setter Property="Fill" Value="{StaticResource Warn}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusTone}" Value="{x:Static vm:StatusTone.Error}"><Setter Property="Fill" Value="{StaticResource Danger}"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StatusText}" Margin="10,0,0,0" FontSize="13" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Install card -->
+            <Border Grid.Column="1" VerticalAlignment="Bottom" Width="300" CornerRadius="6" Background="#E6121419"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="22,18">
+                <StackPanel>
+                    <TextBlock Text="INSTALLATION" Style="{StaticResource SectionTitle}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="Installed" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding InstalledVersionText}" Style="{StaticResource Value}"/>
+                    </Grid>
+                    <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,12"/>
+                    <TextBlock Text="Folder" Style="{StaticResource Label}"/>
+                    <TextBlock Text="{Binding InstallFolderText}" Style="{StaticResource Value}" FontWeight="Normal" FontSize="13" Margin="0,4,0,0" ToolTip="{Binding InstallFolderText}"/>
+                    <TextBlock Text="{Binding FreeSpaceText}" Style="{StaticResource Label}" Margin="0,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Command="{Binding OpenGameFolderCommand}" IsEnabled="{Binding CanOpenGameFolder}"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Change" Margin="8,0,0,0" Command="{Binding LocateGameCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ FOOTER ============ -->
+        <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="{StaticResource Bg0}">
+            <Grid Margin="64,0,48,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource LinkButton}" Content="GitHub" Command="{Binding OpenGitHubCommand}" Visibility="{Binding HasGitHub, Converter={StaticResource Vis}}"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Discord" Command="{Binding OpenDiscordCommand}" Visibility="{Binding HasDiscord, Converter={StaticResource Vis}}"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Website" Command="{Binding OpenWebsiteCommand}" Visibility="{Binding HasWebsite, Converter={StaticResource Vis}}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Copyright}" Style="{StaticResource Label}"/>
+                    <TextBlock Text="·" Style="{StaticResource Label}" Margin="10,0"/>
+                    <TextBlock Style="{StaticResource Label}"><Run Text="Launcher "/><Run Text="{Binding LauncherVersion, Mode=OneWay}"/></TextBlock>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============ SETTINGS (slide-over) ============ -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource Vis}}">
+            <Rectangle Fill="#A6000000" MouseLeftButtonDown="Scrim_MouseDown"/>
+            <Border x:Name="SettingsPanel" Width="460" HorizontalAlignment="Right" Background="{StaticResource Bg1}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+                <Border.RenderTransform><TranslateTransform x:Name="SettingsSlide" X="0"/></Border.RenderTransform>
+                <Grid Margin="32,26,32,24">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="28"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12" HorizontalAlignment="Right" Command="{Binding CloseSettingsCommand}" ToolTip="Close settings"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Margin="0,24,0,0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="GAME INSTALLATION" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Install folder" Style="{StaticResource Label}"/>
+                            <TextBlock Text="{Binding InstallFolderText}" Style="{StaticResource Value}" FontWeight="Normal" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,2"/>
+                            <TextBlock Text="{Binding FreeSpaceText}" Style="{StaticResource Label}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Change folder" Command="{Binding LocateGameCommand}"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Margin="8,0,0,0" Command="{Binding OpenGameFolderCommand}" IsEnabled="{Binding CanOpenGameFolder}"/>
+                            </StackPanel>
+
+                            <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,26"/>
+                            <TextBlock Text="GAME" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Play in" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                            <Border Height="40" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="3" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Segment}" Content="VR" GroupName="Mode2" IsChecked="{Binding IsVrMode}"/>
+                                    <RadioButton Style="{StaticResource Segment}" Content="FLAT SCREEN" GroupName="Mode2" IsChecked="{Binding IsFlatMode}"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Launch arguments" Style="{StaticResource Label}" Margin="0,18,0,6"/>
+                            <TextBox Style="{StaticResource Input}" Text="{Binding LaunchArguments, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="{Binding LaunchArgumentsError}" Foreground="{StaticResource Danger}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding LaunchArgumentsError}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0" Text="Added after the launcher's own. Example: -screen-fullscreen 0"/>
+
+                            <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,26"/>
+                            <TextBlock Text="LAUNCHER" Style="{StaticResource SectionTitle}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Open logs" Command="{Binding OpenLogsCommand}"/>
+                                <Button Margin="8,0,0,0" Command="{Binding ResetConfigurationCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                            <Setter Property="Content" Value="Reset launcher settings"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ResetArmed}" Value="True">
+                                                    <Setter Property="Content" Value="Click again to reset"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Danger}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0" Text="Resetting clears the launcher's settings only. Game files and saves are never touched."/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="2" Style="{StaticResource Label}"><Run Text="D.M.TVR Launcher "/><Run Text="{Binding LauncherVersion, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Copyright, Mode=OneWay}"/></TextBlock>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

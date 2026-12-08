@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DMTVR.Launcher.App/DMTVR.Launcher.App.csproj" />
+    <Project Path="src/DMTVR.Launcher.Core/DMTVR.Launcher.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DMTVR.Launcher.Tests/DMTVR.Launcher.Tests.csproj" />
+  </Folder>
+</Solution>

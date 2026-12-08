@@ -1,0 +1,20 @@
+{
+  // D.M.TVR Launcher configuration. Repository names and links live only here.
+  "gameId": "dmtvr",
+  "gameName": "D.M.TVR",
+  "publisher": "m3ll0w",
+  "description": "A VR and flat-screen sandbox of altered states. Start in your bedroom in a quiet suburb, head out into a full-scale town, and break through into the worlds beyond.",
+  "gameExecutable": "DMTVR.exe",
+  "gameDataFolder": "DMTVR_Data",
+  "protectedPaths": [ "Saves/", "Logs/", "DMTVR_Data/UWBCache*" ],
+  "channels": {
+    "stable":   { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Releases", "requiresSignIn": false },
+    "playtest": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Playtest", "requiresSignIn": true }
+  },
+  "launcherRepository": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Launcher", "requiresSignIn": false },
+  "links": {
+    "github": "https://github.com/m3ll0wSm0ke/DMTVR-Releases",
+    "discord": null,
+    "website": null
+  }
+}

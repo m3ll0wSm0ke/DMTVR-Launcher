@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+testtmp/
+publish/
+# Never commit signing keys or tokens.
+*.pfx
+*.pem
+*.key
+signing/

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DMTVR.Launcher.App</RootNamespace>
+    <AssemblyName>DMTVR Launcher</AssemblyName>
+    <ApplicationIcon>Assets\dmtvr.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Self-contained single file: players need no .NET install. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DMTVR.Launcher.Core\DMTVR.Launcher.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="launcher.config.json" LogicalName="launcher.config.json" />
+    <Resource Include="Assets\hero.jpg" />
+    <Resource Include="Assets\logo-mark.png" />
+    <Resource Include="Assets\dmtvr.ico" />
+  </ItemGroup>
+</Project>

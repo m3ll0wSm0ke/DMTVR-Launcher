@@ -1,0 +1,38 @@
+using System.Diagnostics;
+using DMTVR.Launcher.Core.Config;
+using Microsoft.Win32;
+
+namespace DMTVR.Launcher.App.Services;
+
+/// <summary>Things that touch Windows directly (dialogs, Explorer, the browser), behind an interface for tests.</summary>
+public interface IShell
+{
+    string? PickFolder(string title, string? initialDirectory);
+    void OpenUrl(string url);
+    void OpenFolder(string path);
+}
+
+public sealed class WindowsShell : IShell
+{
+    public string? PickFolder(string title, string? initialDirectory)
+    {
+        var dlg = new OpenFolderDialog { Title = title, Multiselect = false };
+        if (!string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory)) dlg.InitialDirectory = initialDirectory;
+        return dlg.ShowDialog() == true ? dlg.FolderName : null;
+    }
+
+    /// <summary>Opens only https links (all of which come from the launcher's own configuration).</summary>
+    public void OpenUrl(string url)
+    {
+        if (!LauncherConfig.IsHttpsUrl(url)) return;
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+    }
+
+    public void OpenFolder(string path)
+    {
+        if (!Directory.Exists(path)) return;
+        var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+        psi.ArgumentList.Add(path);
+        Process.Start(psi)?.Dispose();
+    }
+}

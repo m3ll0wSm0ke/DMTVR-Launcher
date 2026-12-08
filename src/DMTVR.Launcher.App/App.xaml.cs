@@ -1,0 +1,78 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using DMTVR.Launcher.App.Services;
+using DMTVR.Launcher.App.ViewModels;
+using DMTVR.Launcher.App.Views;
+using DMTVR.Launcher.Core.Config;
+using DMTVR.Launcher.Core.Diagnostics;
+
+namespace DMTVR.Launcher.App;
+
+public partial class App : Application
+{
+    FileLog? m_Log;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        var paths = AppPaths.FromEnvironment();
+        paths.EnsureCreated();
+        m_Log = new FileLog(paths.Logs);
+        m_Log.Info($"Launcher starting ({string.Join(' ', e.Args)})");
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            m_Log.Error("Unhandled UI error.", ex.Exception);
+            MessageBox.Show($"Something went wrong: {ex.Exception.Message}\n\nDetails are in the launcher logs.", "D.M.TVR Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            ex.Handled = true;
+        };
+
+        LauncherConfig config;
+        using (var s = typeof(App).Assembly.GetManifestResourceStream("launcher.config.json")
+                       ?? throw new InvalidOperationException("launcher.config.json is missing from the build."))
+            config = LauncherConfig.Load(s);
+
+        var store = new SettingsStore(paths.SettingsFile, m_Log);
+        var vm = new MainViewModel(config, store.Load(), store, paths, m_Log, new WindowsShell());
+        var window = new MainWindow(vm);
+        MainWindow = window;
+
+        // --screenshot <file.png> [--settings]: renders the real window to a PNG and exits (used for review shots).
+        int shot = Array.IndexOf(e.Args, "--screenshot");
+        if (shot >= 0 && shot + 1 < e.Args.Length)
+        {
+            var file = e.Args[shot + 1];
+            bool settings = e.Args.Contains("--settings");
+            window.ContentRendered += async (_, _) =>
+            {
+                if (settings) vm.OpenSettingsCommand.Execute(null);
+                await Task.Delay(900);
+                Snapshot(window, file);
+                Shutdown();
+            };
+        }
+        window.Show();
+    }
+
+    static void Snapshot(Window w, string file)
+    {
+        var root = (FrameworkElement)w.Content;
+        var dpi = VisualTreeHelper.GetDpi(w);
+        var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY),
+                                         dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bmp.Render(root);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+        using var f = File.Create(file);
+        enc.Save(f);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        m_Log?.Info("Launcher closed.");
+        base.OnExit(e);
+    }
+}

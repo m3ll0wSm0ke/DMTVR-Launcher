@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Company>m3ll0w</Company>
+    <Authors>m3ll0w</Authors>
+    <Product>D.M.TVR Launcher</Product>
+    <Copyright>© 2026 m3ll0w</Copyright>
+    <Version>0.1.0</Version>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>
