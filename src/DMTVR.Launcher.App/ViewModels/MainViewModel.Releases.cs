@@ -37,6 +37,8 @@ public sealed partial class MainViewModel
     public bool HasChannelChoice => m_Config.Channels.Count > 1;
     /// <summary>The game's releases are private and the player isn't signed in yet.</summary>
     [ObservableProperty] bool needsSignIn;
+    /// <summary>Signed in, but the launcher's GitHub App can't see the game repo: one button opens the page that fixes it.</summary>
+    [ObservableProperty] bool needsAppAccess;
     public bool IsStableChannel { get => Channel == "stable"; set { if (value) SetChannel("stable"); } }
     public bool IsPlaytestChannel { get => Channel == "playtest"; set { if (value) SetChannel("playtest"); } }
     public string ChannelLabel => Channel == "stable" ? "Stable" : "Playtest";
@@ -85,6 +87,7 @@ public sealed partial class MainViewModel
             var check = await m_Releases.CheckAsync(channel, repo, includePreReleases: channel != "stable", token, force, CancellationToken.None);
             if (check.Problem == FetchOutcome.Unauthorized) SignOut();
             m_LastCheck = check;
+            NeedsAppAccess = check.Problem == FetchOutcome.NotFound && token is not null;
             if (check.Failed) ShowRelease(null, check.ProblemMessage, true);
             else if (check.Latest is null) ShowRelease(null, "No releases published on this channel yet.", false);
             else ShowRelease(check.Latest, check.Problem is null ? "" : $"Showing the last known release. {check.ProblemMessage}", check.Problem is not null);
@@ -206,6 +209,9 @@ public sealed partial class MainViewModel
 
     /// <summary>The controller reader failed (it stops; the launcher carries on).</summary>
     public void LogPadFailure(Exception e) => m_Log.Error("Controller navigation stopped after an error.", e);
+
+    /// <summary>GitHub's page for the apps installed on your account (Configure, Repository access, add the game repo).</summary>
+    [RelayCommand] void OpenAppAccess() => m_Shell.OpenUrl("https://github.com/settings/installations");
 
     [RelayCommand]
     void CopySignInCode()
