@@ -223,8 +223,8 @@
                         <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="28"/>
                         <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12" HorizontalAlignment="Right" Command="{Binding CloseSettingsCommand}" ToolTip="Close settings"/>
                     </Grid>
-                    <ScrollViewer Grid.Row="1" Margin="0,24,0,0" VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
+                    <ScrollViewer Grid.Row="1" Margin="0,24,-16,12" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,16,8">
                             <TextBlock Text="GAME INSTALLATION" Style="{StaticResource SectionTitle}"/>
                             <TextBlock Text="Install folder" Style="{StaticResource Label}"/>
                             <TextBlock Text="{Binding InstallFolderText}" Style="{StaticResource Value}" FontWeight="Normal" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,2"/>

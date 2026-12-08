@@ -122,7 +122,7 @@ public sealed partial class MainViewModel
                 ? ($"Version {latest.Version} is available (you have {mine}).", StatusTone.Warn)
                 : ("Ready to play. You have the latest version.", StatusTone.Good);
         if (m_Install.Status == InstallStatus.Unmanaged)
-            return ($"Ready to play. Latest release: {latest.Version}. This build was added by hand, so its version isn't verified yet.", StatusTone.Good);
+            return ($"Ready to play. Latest release is v{latest.Version}; this hand-added build isn't verified yet.", StatusTone.Good);
         return null;
     }
 
