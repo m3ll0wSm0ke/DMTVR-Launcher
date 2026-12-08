@@ -27,6 +27,17 @@ public sealed record SetupLocations(string InstallDirectory, string StartMenuFol
     public string StartMenuShortcut => Path.Combine(StartMenuFolder, ShortcutName);
     public string DesktopShortcut => Path.Combine(DesktopFolder, ShortcutName);
 
+    /// <summary>True under Wine / Proton (Linux, Steam Deck): ntdll.dll there exports wine_get_version.</summary>
+    public static bool IsWine()
+    {
+        try
+        {
+            return System.Runtime.InteropServices.NativeLibrary.TryLoad("ntdll.dll", out var h)
+                   && System.Runtime.InteropServices.NativeLibrary.TryGetExport(h, "wine_get_version", out _);
+        }
+        catch (Exception) { return false; }
+    }
+
     public static SetupLocations ForCurrentUser() => new(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "D.M.TVR Launcher"),
         Environment.GetFolderPath(Environment.SpecialFolder.Programs),

@@ -17,5 +17,6 @@ versions and a quick network check to a zip **you** choose; nothing is sent anyw
 | Launcher closed during an update / power cut | Start it again: an interrupted update is finished (or rolled back) automatically before anything else. |
 | Playtest channel missing | Sign in with GitHub in Settings; the account must have accepted the playtest invitation (check your GitHub email/notifications). |
 | Sign-in code expired | Click Sign in again; codes last about 15 minutes. |
+| Steam Deck: "Manifest key ... is not a valid ECDSA public key" | That was launcher 1.0.0 under Proton. Download 1.0.1 or newer and replace the file Steam points to. |
 | Settings look wrong | Settings, **Reset launcher settings** (two clicks). Game files and saves aren't touched. |
 | Launcher can't update itself | It's in a folder it can't write to; the footer link downloads the new version instead. Installing the launcher (first-run offer) avoids this. |

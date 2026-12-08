@@ -37,6 +37,13 @@ Settings, **Sign in with GitHub**: the launcher shows a short code; enter it at 
 account needs to have been invited to the playtest builds (see PRIVATE_PLAYTESTING_GUIDE.md). Then switch **Release
 channel** to **PLAYTEST**. Stable is the default; you are never moved to playtest builds unless you pick it.
 
+## Steam Deck / Linux (Proton)
+
+Add `DMTVR-Launcher.exe` to Steam (Desktop Mode: Steam, Games, Add a Non-Steam Game), then in its Properties,
+Compatibility, tick "Force the use of a specific Steam Play compatibility tool" and pick Proton. Launcher 1.0.1 or
+newer is needed (1.0.0 stops at start with a "not a valid ECDSA public key" message under Proton). There's no
+"Install the launcher?" step on Proton; the launcher updates itself where Steam points to.
+
 ## Uninstall
 
 Windows Settings, Apps, **D.M.TVR Launcher**, Uninstall (or Settings in the launcher, **Uninstall launcher**). The

@@ -58,4 +58,8 @@ cache; installer/uninstaller behaviour; button-state logic for every state.
 
 - The WPF screens are checked by rendering the real window to PNG at each milestone (`--screenshot`, debug-only
   demo modes drive real installs/updates/repairs through the UI) and reviewing them.
-- A real launcher self-update from an older published version is checked once at the first public launcher release.
+- Real launcher self-update from GitHub: a 0.9.9 Release build, run from a folder, showed "Launcher 1.0.0 available",
+  the link was clicked through UI Automation, and it downloaded the published 1.0.0, swapped itself (the exe's
+  SHA-256 equals the signed one), restarted with `--updated-from 0.9.9` and left no leftovers. Passed 2026-12-08.
+- Steam Deck / Proton isn't available here. The signature check that failed there now has a managed fallback,
+  cross-checked against .NET's ECDSA by `P256Tests` (random keys, tampered data/signatures, malformed input).

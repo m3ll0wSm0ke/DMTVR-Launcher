@@ -64,15 +64,12 @@ public sealed record LauncherConfig
         foreach (var key in ManifestKeys)
         {
             if (string.IsNullOrWhiteSpace(key.Id)) throw new InvalidDataException("Every manifest key needs an id.");
-            try
-            {
-                using var ec = System.Security.Cryptography.ECDsa.Create();
-                ec.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key.PublicKey), out _);
-            }
-            catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
-            {
-                throw new InvalidDataException($"Manifest key '{key.Id}' is not a valid ECDSA public key.");
-            }
+            // Checked in managed code, so it works where the OS has no EC support (Wine / Proton, Steam Deck).
+            byte[] spki;
+            try { spki = Convert.FromBase64String(key.PublicKey ?? ""); }
+            catch (FormatException) { spki = Array.Empty<byte>(); }
+            if (!Manifest.P256.IsValidPublicKey(spki))
+                throw new InvalidDataException($"Manifest key '{key.Id}' is not a valid ECDSA P-256 public key.");
         }
         if (ManifestKeys.Select(k => k.Id).Distinct().Count() != ManifestKeys.Count)
             throw new InvalidDataException("Manifest key ids must be unique.");

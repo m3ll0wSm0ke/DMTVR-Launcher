@@ -26,7 +26,9 @@ public sealed partial class MainViewModel
     {
         m_Setup = setup;
         m_SetupExe = currentExe;
-        ShowInstallOffer = currentExe is not null && !setup.IsRunningInstalled(currentExe) && !m_Settings.KeepLauncherPortable;
+        // Not under Proton (Steam Deck): Steam's shortcut points at this exe, and Start menu/Apps entries mean nothing there.
+        ShowInstallOffer = currentExe is not null && !setup.IsRunningInstalled(currentExe) && !m_Settings.KeepLauncherPortable
+                           && !SetupLocations.IsWine();
         OnPropertyChanged(nameof(IsLauncherInstalled));
     }
 

@@ -37,9 +37,7 @@ public static class ManifestSignature
         byte[] raw;
         try { raw = Convert.FromBase64String(sig.Signature); }
         catch (FormatException) { throw new InvalidDataException("The release signature is malformed."); }
-        using var ec = ECDsa.Create();
-        ec.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key.PublicKey), out _);
-        if (!ec.VerifyData(manifest, raw, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence))
+        if (!P256.Verify(Convert.FromBase64String(key.PublicKey), manifest, raw))
             throw new InvalidDataException("The release signature does not match: the files may have been tampered with.");
     }
 
