@@ -36,9 +36,17 @@ public partial class App : Application
 
         var store = new SettingsStore(paths.SettingsFile, m_Log);
         var vm = new MainViewModel(config, store.Load(), store, paths, m_Log, new WindowsShell());
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("DMTVR_DEV_GITHUB_TOKEN") is { Length: > 0 } devToken) vm.DevUseToken(devToken);
+#endif
         var http = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
         vm.AttachReleases(new Core.Releases.ReleaseService(new Core.Releases.GitHubReleaseClient(http), Path.Combine(paths.Root, "cache"), m_Log),
                           new TokenStore(paths.Root, m_Log), http);
+        // Big downloads: no overall timeout (a 1 GB pack can take a while); FileDownloader's stall timeout catches dead links.
+        var downloads = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
+        downloads.Timeout = Timeout.InfiniteTimeSpan;
+        vm.AttachInstaller(new Core.Install.GameInstaller(new Core.Install.FileDownloader(downloads), m_Log),
+                           new Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId));
         var window = new MainWindow(vm);
         MainWindow = window;
 
@@ -58,6 +66,32 @@ public partial class App : Application
                 Shutdown();
             };
         }
+#if DEBUG
+        // --demo-install <folder> <shot-prefix>: drives a real install through the UI and screenshots each stage.
+        int demo = Array.IndexOf(e.Args, "--demo-install");
+        if (demo >= 0 && demo + 2 < e.Args.Length)
+        {
+            var dir = e.Args[demo + 1];
+            var prefix = e.Args[demo + 2];
+            window.ContentRendered += async (_, _) =>
+            {
+                for (int i = 0; i < 150 && (vm.IsChecking || vm.PrimaryLabel != "INSTALL GAME"); i++) await Task.Delay(100);
+                Snapshot(window, prefix + "_1_ready.png");
+                await vm.DevOpenInstallAsync();
+                vm.DevSetInstallTarget(dir);
+                await Task.Delay(400);
+                Snapshot(window, prefix + "_2_panel.png");
+                var install = vm.StartInstallCommand.ExecuteAsync(null);
+                for (int i = 0; i < 6000 && vm.ProgressFraction < 0.4 && !install.IsCompleted; i++) await Task.Delay(50);
+                await Task.Delay(300);
+                Snapshot(window, prefix + "_3_progress.png");
+                await install;
+                await Task.Delay(500);
+                Snapshot(window, prefix + "_4_done.png");
+                Shutdown();
+            };
+        }
+#endif
         window.Show();
     }
 

@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
     public void AttachReleases(ReleaseService releases, Services.TokenStore tokens, HttpClient http)
     {
         m_Releases = releases; m_Tokens = tokens; m_Http = http;
-        m_Token = m_Config.CanSignIn ? tokens.Load() : null;
+        m_Token ??= m_Config.CanSignIn ? tokens.Load() : null;
         IsSignedIn = m_Token is not null;
         if (m_Settings.AutoCheckForUpdates) _ = CheckAsync(force: false);
         else { LatestVersionText = "Not checked"; ReleaseMessage = "Automatic update checks are off. Use Check for updates."; }
@@ -88,6 +88,8 @@ public sealed partial class MainViewModel
             if (check.Failed) ShowRelease(null, check.ProblemMessage, true);
             else if (check.Latest is null) ShowRelease(null, "No releases published on this channel yet.", false);
             else ShowRelease(check.Latest, check.Problem is null ? "" : $"Showing the last known release. {check.ProblemMessage}", check.Problem is not null);
+            if (check.Latest is { HasWindowsBuild: false } && !check.Failed)
+                m_Log.Info($"Latest release {check.Latest.Tag} has no launcher packages; it can't be installed from here.");
         }
         finally
         {

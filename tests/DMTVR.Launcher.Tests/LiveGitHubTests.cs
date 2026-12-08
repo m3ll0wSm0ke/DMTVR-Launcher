@@ -56,11 +56,11 @@ public class LiveGitHubTests
         var first = await s.CheckAsync("playtest", repo, true, token, true, default);
         Assert.Equal(CheckSource.Network, first.Source);
         var latest = first.Latest!;
-        Assert.Equal("v0.0.1-launchertest.1", latest.Tag);
-        Assert.True(latest.IsPreRelease);
+        Assert.True(latest.Version >= DMTVR.Launcher.Core.Versioning.SemVersion.Parse("0.9.0"));
+        Assert.True(latest.IsPreRelease);                      // playtest builds are published as pre-releases
         Assert.True(latest.HasWindowsBuild);
-        Assert.Equal(4096, latest.WindowsDownloadSize);
-        Assert.Contains(ReleaseNotes.Parse(latest.Notes), n => n.Kind == NoteKind.Heading && n.Text == "Known issues");
+        Assert.True(latest.WindowsDownloadSize > 100_000_000);
+        Assert.NotEmpty(ReleaseNotes.Parse(latest.Notes));
         Assert.True(File.Exists(Path.Combine(dir.Path, "releases-playtest.json")));   // cached for the next start
 
         var second = await s.CheckAsync("playtest", repo, true, token, true, default);
@@ -68,6 +68,48 @@ public class LiveGitHubTests
         Assert.Equal(latest.Version, second.Latest!.Version);
 
         var stableOnly = await s.CheckAsync("playtest-stable-view", repo, false, token, true, default);
-        Assert.Null(stableOnly.Latest);                        // a stable channel never offers the test pre-release
+        Assert.Null(stableOnly.Latest);                        // a stable channel never offers playtest pre-releases
+    }
+
+    /// <summary>
+    /// The whole pipeline against the real release: signed manifest from GitHub, every pack downloaded through the
+    /// API with a token (private repo), every file verified, installed into a real folder (DMTVR_LIVE_INSTALL_DIR).
+    /// </summary>
+    [LiveFact]
+    public async Task Full_install_of_the_latest_playtest_build_from_github()
+    {
+        var token = Environment.GetEnvironmentVariable("DMTVR_LIVE_GITHUB_TOKEN");
+        var target = Environment.GetEnvironmentVariable("DMTVR_LIVE_INSTALL_DIR");
+        Assert.False(string.IsNullOrEmpty(token) || string.IsNullOrEmpty(target), "Set DMTVR_LIVE_GITHUB_TOKEN and DMTVR_LIVE_INSTALL_DIR.");
+        if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+
+        var config = LauncherConfig.Load(File.OpenRead(ShippedConfigPath()));
+        var http = GitHubReleaseClient.CreateHttpClient("0.1.0-test");
+        using var cache = new TempDir();
+        var check = await new ReleaseService(new GitHubReleaseClient(http), cache.Path, new MemoryLog())
+            .CheckAsync("playtest", config.Channels["playtest"], true, token, true, default);
+        var package = await new DMTVR.Launcher.Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId)
+            .LoadAsync(check.Latest!, "playtest", token, default);
+
+        var downloads = GitHubReleaseClient.CreateHttpClient("0.1.0-test");
+        downloads.Timeout = Timeout.InfiniteTimeSpan;
+        var log = new MemoryLog();
+        long lastReported = 0;
+        await new DMTVR.Launcher.Core.Install.GameInstaller(new DMTVR.Launcher.Core.Install.FileDownloader(downloads), log)
+            .InstallAsync(package, target!, new SyncProgress(p => lastReported = p.BytesDone), default);
+
+        var state = DMTVR.Launcher.Core.Install.InstallDetector.Inspect(target, config);
+        Assert.Equal(DMTVR.Launcher.Core.Install.InstallStatus.Installed, state.Status);
+        Assert.Equal(check.Latest!.Version, state.Version);
+        Assert.Equal(package.Manifest.DownloadSize, lastReported);
+        foreach (var f in package.Manifest.Files.Where((_, i) => i % 25 == 0))   // spot-check hashes on disk
+            Assert.Equal(f.Sha256, DMTVR.Launcher.Core.Manifest.PackBuilder.HashFile(Path.Combine(target!, f.Path)));
+    }
+
+    static string ShippedConfigPath()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "DMTVR.Launcher.slnx"))) dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "DMTVR.Launcher.App", "launcher.config.json");
     }
 }

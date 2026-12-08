@@ -40,3 +40,35 @@ Channels are defined in `launcher.config.json`. The playtest channel only appear
 - GitHub sends each person an invitation they must accept once (email or github.com/notifications).
 - Friends who should get builds but not the source code: add them to `DMTVR-Playtest` only (repo, Settings, Collaborators). The sync never removes anyone.
 - A private repo on a personal account has a single collaborator level (write). A free GitHub organization would allow read-only testers; not needed while testers are trusted.
+
+## Release packages (Milestone 4)
+
+A release the launcher can install carries these assets:
+
+| Asset | What it is |
+|---|---|
+| `dmtvr-manifest.json` | Every game file: path, size, SHA-256 and which pack holds it, plus each pack's size and SHA-256. |
+| `dmtvr-manifest.json.sig` | `{ keyId, signature }`: an ECDSA P-256 / SHA-256 signature over the exact manifest bytes. |
+| `win64-pack-NNN.zip` | The game files in packs of about 384 MB (never over 1,900 MB, under GitHub's 2 GB per-file limit). A 50 GB build is about 130 packs; a release holds up to 1,000 assets. |
+
+The launcher has the **public** key in `launcher.config.json` (`manifestKeys`). The private key lives only on the
+publisher's machine (`E:\Unity Project D.M.TVR\SigningKeys`) and is never committed, uploaded or shipped.
+
+**Installing** (`GameInstaller`):
+1. Download the manifest and signature and verify the signature against a trusted key. Then check the manifest:
+   matching game id, release tag equal to its version, safe relative paths only, no duplicate names, nothing inside a
+   protected path (`Saves/`, `Logs/`, `DMTVR_Data/UWBCache*`), every pack present on the release with the right size.
+2. Refuse a folder that isn't empty, and a drive without room for the download plus the game plus 512 MB.
+   Nothing has been downloaded at this point.
+3. Download each pack into `<folder>.dmtvr-staging/packs` over HTTPS. A dropped download carries on with an HTTP Range
+   request, and a pack that was already downloaded and verified is reused. Each pack is checked by SHA-256 before use.
+   Private (playtest) packs come through the GitHub API with the player's own sign-in token.
+4. Unpack only the files the manifest lists. Any other zip entry, or any path that escapes the folder, stops the
+   install. Each unpacked file is checked by size and SHA-256.
+5. Write `.dmtvr-install.json` (plus a copy of the manifest and signature), then move the finished folder into place in
+   one step. A failed or cancelled install never leaves a half-installed game.
+
+**Publishing**: `tools/publish_release.sh --build <dir> --version X.Y.Z --channel playtest|stable --title ... --notes notes.md`
+packs and signs the build, refuses a manifest that lists private files, creates the GitHub Release (playtest = a
+pre-release on the private repo) and syncs playtest access. `Saves/`, `Logs/`, UWB caches, Burst debug info and
+anything named `DevKey*` are never packed.

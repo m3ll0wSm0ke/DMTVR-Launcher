@@ -94,7 +94,27 @@
                     </Border>
                 </StackPanel>
 
+                <!-- Real install progress -->
+                <StackPanel Margin="0,18,0,0" Width="520" HorizontalAlignment="Left" Visibility="{Binding IsInstalling, Converter={StaticResource Vis}}">
+                    <Grid>
+                        <TextBlock Text="{Binding ProgressStageText}" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding ProgressSpeedText}" Style="{StaticResource Label}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ProgressBar Style="{StaticResource Bar}" Value="{Binding ProgressFraction, Mode=OneWay}" Maximum="1" Margin="0,8,0,8"/>
+                    <Grid>
+                        <TextBlock Text="{Binding ProgressBytesText}" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource SecondaryButton}" Height="30" Content="Cancel" HorizontalAlignment="Right" Command="{Binding CancelInstallCommand}"/>
+                    </Grid>
+                </StackPanel>
+
                 <StackPanel Orientation="Horizontal" Margin="2,16,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsInstalling}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <Ellipse x:Name="StatusDot" Width="7" Height="7" VerticalAlignment="Center">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
@@ -210,6 +230,41 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- ============ INSTALL PANEL ============ -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsInstallPanelOpen, Converter={StaticResource Vis}}">
+            <Rectangle Fill="#B3000000"/>
+            <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8" Background="{StaticResource Bg1}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="36,30">
+                <StackPanel>
+                    <TextBlock Text="{Binding InstallTitle}" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="26"/>
+                    <TextBlock Text="Checking the release..." Style="{StaticResource Label}" Margin="0,10,0,0" Visibility="{Binding IsLoadingPackage, Converter={StaticResource Vis}}"/>
+                    <Grid Margin="0,22,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <StackPanel><TextBlock Text="Download" Style="{StaticResource Label}"/><TextBlock Text="{Binding InstallDownloadText}" Style="{StaticResource Value}" FontSize="18" Margin="0,4,0,0"/></StackPanel>
+                        <StackPanel Grid.Column="1"><TextBlock Text="Size on disk" Style="{StaticResource Label}"/><TextBlock Text="{Binding InstallDiskText}" Style="{StaticResource Value}" FontSize="18" Margin="0,4,0,0"/></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="Free on drive" Style="{StaticResource Label}"/><TextBlock Text="{Binding InstallFreeText}" Style="{StaticResource Value}" FontSize="18" Margin="0,4,0,0"/></StackPanel>
+                    </Grid>
+                    <TextBlock Text="Install location" Style="{StaticResource Label}" Margin="0,24,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Height="36" Padding="10,0">
+                            <TextBlock Text="{Binding InstallTarget}" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallTarget}"/>
+                        </Border>
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Change" Margin="8,0,0,0" Command="{Binding ChooseInstallFolderCommand}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding InstallProblem}" Foreground="{StaticResource Warn}" FontSize="13" TextWrapping="Wrap" Margin="0,12,0,0">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding InstallProblem}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Every file is checked against the signed release before it's installed. No administrator rights are needed."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Height="48" MinWidth="180" FontSize="17" Content="INSTALL" Command="{Binding StartInstallCommand}" IsEnabled="{Binding CanStartInstall}"/>
+                        <Button Style="{StaticResource SecondaryButton}" Height="48" Content="Not now" Margin="10,0,0,0" Command="{Binding CloseInstallPanelCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
 
         <!-- ============ SETTINGS (slide-over) ============ -->
         <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsSettingsOpen, Converter={StaticResource Vis}}">

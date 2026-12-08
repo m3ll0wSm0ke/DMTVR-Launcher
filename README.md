@@ -4,18 +4,23 @@ The official Windows launcher for **D.M.TVR** by m3ll0w: it installs the game, k
 
 ![Launcher](docs/screenshots/main.png)
 
+![Installing a playtest build](docs/screenshots/installing.png)
+
 ## Status
 
-In development, milestone by milestone. What works **today** (Milestone 2):
+In development, milestone by milestone. What works **today** (Milestone 4):
 
 - Custom dark interface (no stock Windows controls), resizable borderless window.
+- **Install** the newest build straight from GitHub: shows download size, size on disk and free space, lets you pick
+  the folder, then downloads, checks and installs it with real progress (speed, time left, Cancel).
+  Every file is checked against a signed list before it's installed; no administrator rights needed.
+- Release discovery: the latest release on your channel with its notes. Friends-only **playtest** builds after
+  signing in with GitHub (device sign-in; nothing is stored but your own token, encrypted for your Windows account).
 - Finds an existing D.M.TVR build: **Locate game** points the launcher at a folder that holds `DMTVR.exe`.
-- **Play** in VR or **flat screen** (the same `-flat` / `-logFile` arguments as the game's own shortcuts), extra launch arguments.
-- Knows when the game is running (**Playing**), and never offers a button that doesn't work yet.
-- Settings saved per user; a damaged settings file is kept aside and replaced by defaults.
-- Logs in `%LOCALAPPDATA%\D.M.TVR Launcher\logs`.
+- **Play** in VR or **flat screen**, extra launch arguments, knows when the game is running.
+- Settings saved per user; logs in `%LOCALAPPDATA%\D.M.TVR Launcher\logs`.
 
-Coming next: release discovery (M3), download + install (M4), updates, resume and rollback (M5), verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
+Coming next: updates, resume and rollback (M5), verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
 
 ## Building
 

@@ -36,6 +36,9 @@ public sealed record LauncherConfig
 
     public bool CanSignIn => !string.IsNullOrWhiteSpace(GitHubAppClientId);
 
+    /// <summary>Public keys whose signatures on release manifests the launcher accepts (key rotation: list old + new).</summary>
+    public IReadOnlyList<Manifest.TrustedKey> ManifestKeys { get; init; } = Array.Empty<Manifest.TrustedKey>();
+
     static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -58,6 +61,21 @@ public sealed record LauncherConfig
         if (!Channels.ContainsKey("stable")) throw new InvalidDataException("A 'stable' channel is required.");
         if (GitHubAppClientId is { } id && (id.Length is < 8 or > 64 || !id.All(char.IsAsciiLetterOrDigit)))
             throw new InvalidDataException("githubAppClientId is not a GitHub client ID.");
+        foreach (var key in ManifestKeys)
+        {
+            if (string.IsNullOrWhiteSpace(key.Id)) throw new InvalidDataException("Every manifest key needs an id.");
+            try
+            {
+                using var ec = System.Security.Cryptography.ECDsa.Create();
+                ec.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key.PublicKey), out _);
+            }
+            catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
+            {
+                throw new InvalidDataException($"Manifest key '{key.Id}' is not a valid ECDSA public key.");
+            }
+        }
+        if (ManifestKeys.Select(k => k.Id).Distinct().Count() != ManifestKeys.Count)
+            throw new InvalidDataException("Manifest key ids must be unique.");
         foreach (var link in new[] { Links.GitHub, Links.Discord, Links.Website })
             if (link is not null && !IsHttpsUrl(link)) throw new InvalidDataException($"Links must be https URLs: '{link}'.");
     }

@@ -96,8 +96,9 @@ public sealed partial class MainViewModel : ObservableObject
         m_GameRunning = m_Install.ExecutablePath is not null && GameLauncher.IsRunning(m_Install.ExecutablePath);
         if (wasRunning && !m_GameRunning) { m_Log.Info("Game closed."); Say(null); }
 
-        m_Action = PrimaryActionResolver.Resolve(new LauncherSnapshot(m_Install.Status, m_GameRunning));
-        PrimaryLabel = PrimaryActionResolver.Label(m_Action);
+        m_Action = PrimaryActionResolver.Resolve(new LauncherSnapshot(m_Install.Status, m_GameRunning,
+            Busy: IsInstalling, CanInstall: CanInstallLatest));
+        PrimaryLabel = m_Action == PrimaryAction.Busy ? "INSTALLING" : PrimaryActionResolver.Label(m_Action);
         PrimaryEnabled = m_Action is not (PrimaryAction.Playing or PrimaryAction.Busy);
 
         InstalledVersionText = m_Install.Status switch
@@ -113,7 +114,8 @@ public sealed partial class MainViewModel : ObservableObject
         FreeSpaceText = FreeSpace(dir ?? m_Paths.DefaultInstallDirectory);
 
         var update = UpdateStatus();
-        if (m_Message is not null) { StatusText = m_Message; StatusTone = m_MessageTone; }
+        if (IsInstalling) { StatusText = ProgressStageText; StatusTone = StatusTone.Good; }
+        else if (m_Message is not null) { StatusText = m_Message; StatusTone = m_MessageTone; }
         else if (m_GameRunning) { StatusText = "D.M.TVR is running."; StatusTone = StatusTone.Good; }
         else if (update is { } u) { StatusText = u.text; StatusTone = u.tone; }
         else
@@ -123,7 +125,9 @@ public sealed partial class MainViewModel : ObservableObject
                 InstallStatus.Installed => "Ready to play.",
                 InstallStatus.Unmanaged => "Ready to play. This build was added by hand, so its version isn't verified yet.",
                 InstallStatus.Damaged => m_Install.Detail,
-                _ => "Already have a D.M.TVR build? Locate its folder to play from the launcher.",
+                _ => CanInstallLatest
+                    ? $"D.M.TVR {m_LastCheck!.Latest!.Version} is ready to install."
+                    : "Already have a D.M.TVR build? Locate its folder to play from the launcher.",
             };
             StatusTone = m_Install.Status switch
             {
@@ -157,6 +161,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             case PrimaryAction.Play: Play(); break;
             case PrimaryAction.LocateGame: LocateGame(); break;
+            case PrimaryAction.Install: _ = OpenInstallAsync(); break;
         }
         Refresh();
     }

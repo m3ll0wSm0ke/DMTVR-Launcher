@@ -24,6 +24,17 @@ public class ConfigTests
         Assert.Null(c.Links.Discord);   // owner has not given one yet
         Assert.Null(c.Links.Website);
         Assert.True(c.CanSignIn);       // the owner's "D.M.TVR Launcher" GitHub App
+        Assert.Contains(c.ManifestKeys, k => k.Id == "dmtvr-2026-12");
+        Assert.DoesNotContain("PRIVATE", File.ReadAllText(ShippedConfig()));   // public key only, never the signing key
+    }
+
+    [Fact]
+    public void Broken_manifest_key_is_refused()
+    {
+        var bad = System.Text.RegularExpressions.Regex.Replace(ShippedText(),
+            "\"publicKey\": \"[^\"]+\"", "\"publicKey\": \"bm90IGEga2V5\"");
+        Assert.Contains("bm90IGEga2V5", bad);
+        Assert.Throws<InvalidDataException>(() => LauncherConfig.Load(new MemoryStream(Encoding.UTF8.GetBytes(bad))));
     }
 
     [Fact]

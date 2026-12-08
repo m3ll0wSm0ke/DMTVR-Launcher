@@ -14,6 +14,10 @@
   "launcherRepository": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Launcher", "requiresSignIn": false },
   // Public client ID of the "D.M.TVR Launcher" GitHub App (device-flow sign-in for the private playtest channel). Not a secret.
   "githubAppClientId": "Iv23lixN6sgj0A6w6Ugw",
+  // Public keys that release manifests must be signed with (ECDSA P-256). The private keys never leave the publisher's PC.
+  "manifestKeys": [
+    { "id": "dmtvr-2026-12", "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUD5lFgAat0xf4x2cd/RO9DcAMLeDvS6ZfDflfNgnOW3xQn1W3UdpwjMZ1dirgLWLaVwJkSCclpnTdCUBOJ5h+Q==" }
+  ],
   "links": {
     "github": "https://github.com/m3ll0wSm0ke/DMTVR-Releases",
     "discord": null,
