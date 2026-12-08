@@ -1,6 +1,6 @@
 # Update system
 
-Status: release discovery is implemented (Milestone 3). Downloading, installing, updating and repair follow in Milestones 4-6; this document grows with them.
+Status: complete (Milestones 3-10): discovery, install, updates, resume, rollback, verify/repair, launcher self-update, download settings.
 
 ## Channels
 
@@ -17,7 +17,7 @@ Channels are defined in `launcher.config.json`. The playtest channel only appear
 - Tag is a semantic version: `v0.9.0`, `v0.10.0-playtest.1`. Other tags are ignored.
 - Pre-releases (flagged, or with a `-suffix` tag) are offered only on non-stable channels.
 - The **highest version** wins, not the newest date.
-- Installable releases carry `dmtvr-manifest.json` (+ `dmtvr-manifest.json.sig`) and the Windows packages `win64-pack-000.zip`, `win64-pack-001.zip`, ... (each under GitHub's 2 GiB per-file limit). The manifest format is specified in Milestone 4.
+- Installable releases carry `dmtvr-manifest.json` (+ `dmtvr-manifest.json.sig`) and the Windows packages `win64-pack-000.zip`, `win64-pack-001.zip`, ... (each under GitHub's 2 GiB per-file limit). The manifest format is below (Milestone 4).
 - Release notes are the release description (Markdown). The launcher shows headings, bullets and paragraphs as plain text; nothing in them is loaded or executed.
 
 ## Checking for updates
@@ -131,3 +131,21 @@ Publishing: bump `<Version>` in `Directory.Build.props`, commit and push, then
 The launcher exe isn't Authenticode-signed yet, so Windows SmartScreen may warn on the first download
 ("More info" > "Run anyway"); see the README.
 
+
+## Download settings (Milestone 8)
+
+- **Download updates automatically** (Settings, off by default): after a check finds a newer version on the player's
+  channel, or a paused update exists, the launcher starts or resumes it by itself, but only while the game is closed.
+  The update is still applied in one checked step and the previous version is kept for rollback. It never switches
+  channel: a stable player is never given a playtest/beta build (that needs the player to pick the channel, and a
+  GitHub sign-in).
+- **Download speed**: No limit (default), or 1 / 2 / 5 / 10 / 25 / 50 / 100 MB/s. The limit is read on every chunk, so
+  changing it applies to a download that is already running.
+
+## How the launcher replaces itself (design note)
+
+The Milestone 1 plan had a separate small updater exe. The final design needs none: Windows lets a running exe be
+renamed (not overwritten), so the launcher stages the verified new exe beside itself (`.new`), renames itself to
+`.old`, renames `.new` into place and starts it with `--updated-from <old version>`. If the new one can't start, the
+old one is put back. Leftovers are removed on the next start. In a folder the launcher can't write to, it never asks
+for administrator rights; it links to the release page instead.

@@ -25,7 +25,7 @@
 
         <!-- ============ HERO (behind the title bar too) ============ -->
         <Grid Grid.Row="0" Grid.RowSpan="2" ClipToBounds="True">
-            <Image Source="/Assets/hero.jpg" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Right"
+            <Image Source="{Binding Background}" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Right"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
             <!-- Readability scrims: left for the text column, bottom into the footer, top under the title bar. -->
             <Rectangle>

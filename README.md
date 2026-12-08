@@ -1,38 +1,46 @@
 # D.M.TVR Launcher
 
-The official Windows launcher for **D.M.TVR** by m3ll0w: it installs the game, keeps it up to date from GitHub Releases, verifies and repairs the files, and updates itself.
+The official Windows launcher for **D.M.TVR** by m3ll0w. It installs the game from GitHub Releases, keeps it up to
+date, verifies and repairs it, and keeps itself up to date. Free to run, no administrator rights, no accounts needed
+for the public channel.
 
 ![Launcher](docs/screenshots/main.png)
 
-![Installing a playtest build](docs/screenshots/installing.png)
+**Players:** download `DMTVR-Launcher.exe` from [Releases](https://github.com/m3ll0wSm0ke/DMTVR-Launcher/releases)
+and follow the [installation guide](docs/INSTALLATION_GUIDE.md). It isn't code-signed yet, so Windows SmartScreen asks
+the first time (More info, Run anyway); see [why](docs/SECURITY_AND_SIGNING.md).
 
-## Status
+## Features
 
-In development, milestone by milestone. What works **today** (Milestone 4):
+- **Install** the game: shows download size, size on disk and free space; any folder (no admin); real progress with
+  speed and time left; pause, and resume later, even after a restart.
+- **Signed and checked**: every release's file list is signed; every pack and file is checked before it's installed.
+- **Updates** download only the packages whose files changed and are applied in one crash-safe step; the previous
+  version is kept so **Roll back** can put it back. Optional automatic downloads and a download speed limit.
+- **Verify files / Repair** re-downloads only damaged or missing files; a hand-unzipped build can be adopted.
+- **Play** in VR or flat screen, with extra launch arguments; knows when the game is running.
+- **Channels**: Stable (default, public) and Playtest (friends only, opt-in, GitHub sign-in).
+- **Self-update** from this repo's signed releases, and a **per-user installer** (Start menu, Apps list, uninstall).
+- **Diagnostics**: logs, and a diagnostics zip you save yourself. Nothing is ever sent anywhere.
+- Player files (saves, logs, anything you add to the game folder) are never touched.
 
-- Custom dark interface (no stock Windows controls), resizable borderless window.
-- **Install** the newest build straight from GitHub: shows download size, size on disk and free space, lets you pick
-  the folder, then downloads, checks and installs it with real progress (speed, time left, Cancel).
-  Every file is checked against a signed list before it's installed; no administrator rights needed.
-- Release discovery: the latest release on your channel with its notes. Friends-only **playtest** builds after
-  signing in with GitHub (device sign-in; nothing is stored but your own token, encrypted for your Windows account).
-- Finds an existing D.M.TVR build: **Locate game** points the launcher at a folder that holds `DMTVR.exe`.
-- **Play** in VR or **flat screen**, extra launch arguments, knows when the game is running.
-- Settings saved per user; logs in `%LOCALAPPDATA%\D.M.TVR Launcher\logs`.
+## Documentation
 
-- **Updates** download only the packages whose files changed (a one-file fix is one ~80 MB package, not the whole
-  game), are applied in one checked step that survives a crash or power cut, and keep the previous version so
-  **Roll back** (Settings) puts it back. Player files (saves, logs, anything you added) are never touched.
-- A paused or interrupted download **resumes** where it stopped, even after closing the launcher or restarting the PC.
-- "Play without updating" stays available when an update is waiting.
-
-- **Verify files** (Settings) checks every game file against the signed release; **Repair** then downloads only the
-  damaged or missing ones. A build you unzipped yourself is checked against the newest release and, once every file
-  matches (or is repaired), the launcher manages it like its own install.
-
-- The launcher **updates itself** from its own GitHub releases (signed and checked, no admin rights).
-
-Coming next: verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
+| | |
+|---|---|
+| [Installation guide](docs/INSTALLATION_GUIDE.md) | for players |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | common problems |
+| [Launcher architecture](docs/LAUNCHER_ARCHITECTURE.md) | projects, modules, files on disk |
+| [Update system](docs/UPDATE_SYSTEM.md) | discovery, packages, install, updates, repair, self-update |
+| [Security and signing](docs/SECURITY_AND_SIGNING.md) | what protects players; code-signing options and costs |
+| [Release publishing guide](docs/RELEASE_PUBLISHING_GUIDE.md) | how to publish a game or launcher version |
+| [GitHub publishing guide](docs/GITHUB_PUBLISHING_GUIDE.md) | repos, Actions, credentials |
+| [Distribution architecture](docs/DISTRIBUTION_ARCHITECTURE.md) | packs, manifests, provider independence |
+| [Free hosting options](docs/FREE_HOSTING_OPTIONS.md) | GitHub, R2, B2, Steam: quotas and costs |
+| [Storage usage and limits](docs/STORAGE_USAGE_AND_LIMITS.md) | limits and the storage budget |
+| [Private playtesting guide](docs/PRIVATE_PLAYTESTING_GUIDE.md) | inviting testers |
+| [Future Steam migration](docs/FUTURE_STEAM_MIGRATION.md) | what carries over |
+| [Testing report](docs/TESTING_REPORT.md) | the 19 end-to-end cases and how they're tested |
 
 ## Building
 
@@ -44,20 +52,16 @@ dotnet test
 dotnet publish src/DMTVR.Launcher.App -c Release -o publish
 ```
 
-`publish/DMTVR Launcher.exe` is self-contained: players don't need .NET installed. It is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" the first time (More info, then Run anyway).
-
-## Layout
-
-| Project | Purpose |
-|---|---|
-| `src/DMTVR.Launcher.Core` | Versions (SemVer), configuration, settings, install detection, path safety, game launching, button state logic. No UI. |
-| `src/DMTVR.Launcher.App` | WPF app (MVVM). `launcher.config.json` holds every repository name and link. |
-| `tests/DMTVR.Launcher.Tests` | xUnit tests. |
+`publish/DMTVR Launcher.exe` is self-contained (players don't need .NET).
 
 ## Configuration
 
-`src/DMTVR.Launcher.App/launcher.config.json`: game name, executable, the release repositories per channel (`stable` = public `DMTVR-Releases`, `playtest` = private, sign-in required), and the GitHub / Discord / website links. A link left `null` is not shown.
+`src/DMTVR.Launcher.App/launcher.config.json`: game name and exe, release repositories per channel, the GitHub App
+client ID for playtest sign-in, trusted manifest public keys, and the GitHub / Discord / website links (a link left
+`null` isn't shown).
 
 ## Security
 
-No tokens or credentials are ever stored in this repository or in the launcher. The launcher never asks for administrator rights.
+No tokens, passwords or private keys are stored in this repository or in the launcher. The launcher never asks for
+administrator rights and never changes Windows security settings. Report security problems privately to the owner
+through GitHub rather than in a public issue.

@@ -97,6 +97,7 @@ public sealed partial class MainViewModel
             Refresh();
         }
         MaybeAutoUpdate();
+        await RefreshArtworkAsync();
         await CheckLauncherAsync(force);
     }
 
