@@ -230,6 +230,8 @@ public class UpdateTests
         Assert.Equal(job, store.Load());
         File.WriteAllText(Path.Combine(dir.Path, "pending-job.json"), "{\"Kind\":\"format-c\",\"Version\":\"1.0.0\",\"Channel\":\"x\",\"InstallDirectory\":\"C:\\\\\"}");
         Assert.Null(store.Load());
+        store.Save(job with { InstallDirectory = @"C:\Windows\System32" });   // never an install target
+        Assert.Null(store.Load());
         store.Clear();
         Assert.False(File.Exists(Path.Combine(dir.Path, "pending-job.json")));
     }

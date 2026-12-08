@@ -67,10 +67,12 @@ public sealed class LauncherUpdater
     readonly IReadOnlyList<TrustedKey> m_Keys;
     readonly ILog m_Log;
     readonly string m_WorkDir;
+    readonly string? m_Token;
 
-    public LauncherUpdater(HttpClient http, FileDownloader downloader, IReadOnlyList<TrustedKey> keys, ILog log, string workDir)
+    /// <param name="token">Only for a private launcher repository (tests); the real one is public and needs none.</param>
+    public LauncherUpdater(HttpClient http, FileDownloader downloader, IReadOnlyList<TrustedKey> keys, ILog log, string workDir, string? token = null)
     {
-        m_Http = http; m_Downloader = downloader; m_Keys = keys; m_Log = log; m_WorkDir = workDir;
+        m_Http = http; m_Downloader = downloader; m_Keys = keys; m_Log = log; m_WorkDir = workDir; m_Token = token;
     }
 
     /// <summary>The newer launcher in <paramref name="latest"/>, or null if it isn't newer than <paramref name="current"/>.</summary>
@@ -80,14 +82,14 @@ public sealed class LauncherUpdater
         GitHubAsset Asset(string name) => latest.Assets.FirstOrDefault(a => a.Name == name)
             ?? throw new IntegrityException($"Launcher release {latest.Tag} has no {name}.");
         var exe = Asset(LauncherAssets.Exe);
-        var bytes = await ReleasePackageLoader.FetchSmallAsync(m_Http, ReleasePackageLoader.SourceFor(Asset(LauncherAssets.Manifest), null), 1 << 20, ct).ConfigureAwait(false);
-        var sig = await ReleasePackageLoader.FetchSmallAsync(m_Http, ReleasePackageLoader.SourceFor(Asset(LauncherAssets.ManifestSignature), null), 1 << 16, ct).ConfigureAwait(false);
+        var bytes = await ReleasePackageLoader.FetchSmallAsync(m_Http, ReleasePackageLoader.SourceFor(Asset(LauncherAssets.Manifest), m_Token), 1 << 20, ct).ConfigureAwait(false);
+        var sig = await ReleasePackageLoader.FetchSmallAsync(m_Http, ReleasePackageLoader.SourceFor(Asset(LauncherAssets.ManifestSignature), m_Token), 1 << 16, ct).ConfigureAwait(false);
         ManifestSignature.Verify(bytes, sig, m_Keys);
         var m = LauncherManifest.Parse(bytes);
         if (SemVersion.Parse(m.Version).CompareTo(latest.Version) != 0)
             throw new IntegrityException($"Launcher release {latest.Tag} carries the manifest of version {m.Version}.");
         if (exe.Size != m.Size) throw new IntegrityException("The launcher file on GitHub doesn't match its signed size.");
-        return new LauncherUpdate(m, latest, ReleasePackageLoader.SourceFor(exe, null));
+        return new LauncherUpdate(m, latest, ReleasePackageLoader.SourceFor(exe, m_Token));
     }
 
     /// <summary>Downloads the new launcher next to the launcher's data (resumable) and returns its verified path.</summary>

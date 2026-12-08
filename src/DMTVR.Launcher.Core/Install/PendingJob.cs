@@ -20,7 +20,8 @@ public sealed class PendingJobStore(string file)
             if (!File.Exists(file)) return null;
             var j = JsonSerializer.Deserialize<PendingJob>(File.ReadAllText(file));
             return j is { Kind: PendingJob.Install or PendingJob.Update } && Versioning.SemVersion.TryParse(j.Version, out _)
-                   && !string.IsNullOrWhiteSpace(j.InstallDirectory) && Path.IsPathFullyQualified(j.InstallDirectory) ? j : null;
+                   && !string.IsNullOrWhiteSpace(j.InstallDirectory) && Path.IsPathFullyQualified(j.InstallDirectory)
+                   && PathGuard.IsUsableInstallDirectory(j.InstallDirectory, out _) ? j : null;
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return null; }
     }
