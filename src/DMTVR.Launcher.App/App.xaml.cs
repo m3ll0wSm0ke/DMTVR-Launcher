@@ -45,8 +45,9 @@ public partial class App : Application
         // Big downloads: no overall timeout (a 1 GB pack can take a while); FileDownloader's stall timeout catches dead links.
         var downloads = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
         downloads.Timeout = Timeout.InfiniteTimeSpan;
-        vm.AttachInstaller(new Core.Install.GameInstaller(new Core.Install.FileDownloader(downloads), m_Log),
-                           new Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId));
+        vm.AttachInstaller(new Core.Install.GameInstaller(new Core.Install.FileDownloader(downloads), m_Log, config.ManifestKeys, config.GameId),
+                           new Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId),
+                           new Core.Install.PendingJobStore(Path.Combine(paths.Root, "pending-job.json")));
         var window = new MainWindow(vm);
         MainWindow = window;
 
@@ -88,6 +89,27 @@ public partial class App : Application
                 await install;
                 await Task.Delay(500);
                 Snapshot(window, prefix + "_4_done.png");
+                Shutdown();
+            };
+        }
+        // --demo-update <shot-prefix>: drives a real update through the UI and screenshots each stage.
+        int demoUp = Array.IndexOf(e.Args, "--demo-update");
+        if (demoUp >= 0 && demoUp + 1 < e.Args.Length)
+        {
+            var prefix = e.Args[demoUp + 1];
+            window.ContentRendered += async (_, _) =>
+            {
+                for (int i = 0; i < 150 && (vm.IsChecking || vm.DevPrimaryAction != "DownloadUpdate"); i++) await Task.Delay(100);
+                await Task.Delay(300);
+                Snapshot(window, prefix + "_1_available.png");
+                vm.PrimaryCommand.Execute(null);
+                for (int i = 0; i < 6000 && !vm.IsInstalling; i++) await Task.Delay(20);
+                for (int i = 0; i < 6000 && vm.IsInstalling && vm.ProgressFraction < 0.3; i++) await Task.Delay(50);
+                await Task.Delay(200);
+                Snapshot(window, prefix + "_2_progress.png");
+                for (int i = 0; i < 6000 && vm.IsInstalling; i++) await Task.Delay(100);
+                await Task.Delay(500);
+                Snapshot(window, prefix + "_3_done.png");
                 Shutdown();
             };
         }

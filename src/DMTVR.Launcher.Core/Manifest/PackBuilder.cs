@@ -12,7 +12,7 @@ public static class PackBuilder
     public static readonly string[] AlwaysExcluded =
     {
         "Saves/", "Logs/", "DMTVR_Data/UWBCache*", "DMTVR_BurstDebugInformation_DoNotShip/",
-        InstallRecord.FileName, ".dmtvr-manifest.json", ".dmtvr-staging/",
+        InstallRecord.FileName, ".dmtvr-manifest.json*", ".dmtvr-staging/", ".dmtvr/",
     };
 
     /// <summary>Packs hold about this much (uncompressed) so updates and retries re-fetch small pieces.</summary>

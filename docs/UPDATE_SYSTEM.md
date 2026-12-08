@@ -72,3 +72,27 @@ publisher's machine (`E:\Unity Project D.M.TVR\SigningKeys`) and is never commit
 packs and signs the build, refuses a manifest that lists private files, creates the GitHub Release (playtest = a
 pre-release on the private repo) and syncs playtest access. `Saves/`, `Logs/`, UWB caches, Burst debug info and
 anything named `DevKey*` are never packed.
+
+## Updates, resume and rollback (Milestone 5)
+
+**Update plan.** The installed game keeps its signed manifest (`.dmtvr-manifest.json` + `.sig`). A file is kept when
+the new manifest has it with the same SHA-256 and size and the file on disk has that size; every other listed file is
+fetched, and files the new version no longer lists are removed. Only the packs holding fetched files are downloaded.
+If the installed manifest is missing or doesn't verify, everything is fetched again (still one verified step).
+
+**Working folder.** Updates work inside the hidden `<install folder>\.dmtvr\`: `staging\<version>\` (packs,
+done-markers, the verified incoming files), `previous\` (the files the last update replaced, for rollback) and
+`journal.json`. Everything is on the install drive, so every move is a rename.
+
+**Applying (journal).** Before the first game file moves, the list of files to replace and remove is written to
+`journal.json`. Each step can be repeated safely (a file still in staging hasn't been placed; a file already in
+`previous\` was moved aside), so after a crash or power cut the next launcher start finishes the job. The game must be
+closed: if it's running, the update waits, already downloaded. Tested by cutting power after every single file move.
+
+**Resume.** Each started install/update is saved in `%LOCALAPPDATA%\D.M.TVR Launcher\pending-job.json`. Finished packs
+are marked done; a half-downloaded pack continues with an HTTP Range request. If a newer release appears meanwhile,
+the old work is discarded and the new version is fetched instead.
+
+**Rollback.** Settings shows "Roll back" when `previous\` holds a complete, signature-checked copy of every file that
+differs from the version before. Rolling back uses the same journal. Only one step back is kept.
+

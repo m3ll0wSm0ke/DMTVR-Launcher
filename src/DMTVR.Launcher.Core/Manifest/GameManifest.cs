@@ -87,6 +87,7 @@ public sealed record GameManifest
             if (!packs.Contains(f.Pack)) Fail($"{f.Path} is in an unknown pack.");
             if (!paths.Add(f.Path)) Fail($"{f.Path} listed twice.");
             if (IsProtected(f.Path)) Fail($"{f.Path} is inside a protected player-data folder.");
+            if (f.Path.StartsWith(".dmtvr", StringComparison.OrdinalIgnoreCase)) Fail($"{f.Path} uses a name the launcher keeps for itself.");
         }
         // A file may not also be a folder of another file ("a" and "a/b").
         foreach (var f in Files)

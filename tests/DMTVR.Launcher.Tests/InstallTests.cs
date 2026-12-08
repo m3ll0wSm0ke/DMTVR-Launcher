@@ -94,20 +94,44 @@ public sealed class Fixture : IDisposable
         F("DevKey.txt", 50, 11);
     }
 
-    public GameManifest Pack(string version = "0.9.0", long target = 4000)
+    public GameManifest Pack(string version = "0.9.0", long target = 4000, string? outDir = null)
     {
-        var m = PackBuilder.Build(Build, Out, new PackBuilder.Options("dmtvr", version, "playtest", "DMTVR.exe", Protected, target));
-        File.WriteAllBytes(Path.Combine(Out, ReleaseAssets.Manifest), m.ToBytes());
-        File.WriteAllBytes(Path.Combine(Out, ReleaseAssets.ManifestSignature), ManifestSignature.Sign(m.ToBytes(), Key, "test"));
+        outDir ??= Out;
+        var m = PackBuilder.Build(Build, outDir, new PackBuilder.Options("dmtvr", version, "playtest", "DMTVR.exe", Protected, target));
+        File.WriteAllBytes(Path.Combine(outDir, ReleaseAssets.Manifest), m.ToBytes());
+        File.WriteAllBytes(Path.Combine(outDir, ReleaseAssets.ManifestSignature), ManifestSignature.Sign(m.ToBytes(), Key, "test"));
         return m;
     }
 
-    /// <summary>The packed release as GitHub would serve it (public browser_download_url).</summary>
-    public (FileServer server, ReleaseInfo release) Serve(string tag = "v0.9.0")
+    /// <summary>Writes (or overwrites) one file of the fake build.</summary>
+    public void Put(string rel, int size, byte seed)
     {
-        var server = new FileServer();
+        var full = Path.Combine(Build, rel);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        var b = new byte[size];
+        new Random(seed).NextBytes(b);
+        File.WriteAllBytes(full, b);
+    }
+
+    /// <summary>Copy of the build as it is now, to compare an install against later.</summary>
+    public string Snapshot(string name)
+    {
+        var dest = Path.Combine(Dir.Path, "snap-" + name);
+        foreach (var f in Directory.GetFiles(Build, "*", SearchOption.AllDirectories))
+        {
+            var t = Path.Combine(dest, Path.GetRelativePath(Build, f));
+            Directory.CreateDirectory(Path.GetDirectoryName(t)!);
+            File.Copy(f, t);
+        }
+        return dest;
+    }
+
+    /// <summary>The packed release as GitHub would serve it (public browser_download_url).</summary>
+    public (FileServer server, ReleaseInfo release) Serve(string tag = "v0.9.0", string? outDir = null, FileServer? server = null)
+    {
+        server ??= new FileServer();
         var assets = new List<GitHubAsset>();
-        foreach (var f in Directory.GetFiles(Out))
+        foreach (var f in Directory.GetFiles(outDir ?? Out))
         {
             var name = Path.GetFileName(f);
             var url = $"https://github.com/m3ll0wSm0ke/DMTVR-Playtest/releases/download/{tag}/{name}";

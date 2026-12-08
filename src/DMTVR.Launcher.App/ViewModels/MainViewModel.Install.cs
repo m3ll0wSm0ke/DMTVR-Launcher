@@ -1,16 +1,25 @@
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DMTVR.Launcher.Core.Game;
 using DMTVR.Launcher.Core.Install;
+using DMTVR.Launcher.Core.Releases;
+using DMTVR.Launcher.Core.State;
 
 namespace DMTVR.Launcher.App.ViewModels;
 
-/// <summary>First-time installation: the install panel and real download / unpack progress.</summary>
+/// <summary>Install, update, resume and rollback: the install panel and real download / unpack progress.</summary>
 public sealed partial class MainViewModel
 {
     InstallPackage? m_Package;
     CancellationTokenSource? m_InstallCts;
     GameInstaller? m_Installer;
     ReleasePackageLoader? m_Loader;
+    PendingJobStore? m_Jobs;
+    PendingJob? m_PendingJob;
+    string? m_RollbackKey;
+    string m_BusyLabel = "WORKING";
+    DispatcherTimer? m_RollbackConfirmTimer;
 
     [ObservableProperty] bool isInstallPanelOpen;
     [ObservableProperty] bool isLoadingPackage;
@@ -28,14 +37,84 @@ public sealed partial class MainViewModel
     [ObservableProperty] string progressBytesText = "";
     [ObservableProperty] string progressSpeedText = "";
 
-    /// <summary>The newest release on the channel can be installed by the launcher, and no game is in place.</summary>
-    bool CanInstallLatest => m_LastCheck?.Latest is { HasWindowsBuild: true } && m_Installer is not null && !IsInstalling;
+    [ObservableProperty] string? rollbackVersion;
+    [ObservableProperty] bool rollbackArmed;
+    [ObservableProperty] bool canPlayAnyway;
+    [ObservableProperty] string playAnywayText = "";
 
-    public void AttachInstaller(GameInstaller installer, ReleasePackageLoader loader) { m_Installer = installer; m_Loader = loader; }
+    ReleaseInfo? Latest => m_LastCheck?.Latest;
 
+    /// <summary>No game in place and the newest release on the channel can be installed by the launcher.</summary>
+    bool CanInstallLatest => Latest is { HasWindowsBuild: true } && m_Installer is not null && !IsInstalling;
+
+    /// <summary>A launcher-installed game, and a newer installable release on its channel.</summary>
+    bool UpdateAvailable => m_Install.Status == InstallStatus.Installed && m_Install.Version is { } mine
+                            && Latest is { HasWindowsBuild: true } l && l.Version > mine && m_Installer is not null && !IsInstalling;
+
+    /// <summary>The paused install or update, if it is still for the newest release (otherwise starting fresh is right).</summary>
+    PendingJob? ResumableJob
+    {
+        get
+        {
+            if (m_PendingJob is not { } j || Latest is not { } l || j.Version != l.Version.ToString() || m_Installer is null || IsInstalling) return null;
+            return j.Kind == PendingJob.Install
+                ? (m_Install.Status == InstallStatus.NotInstalled && GameInstaller.HasSavedWork(j.InstallDirectory, j.Version) ? j : null)
+                : (UpdateAvailable && SamePath(j.InstallDirectory, m_Settings.InstallDirectory) ? j : null);
+        }
+    }
+
+    static bool SamePath(string a, string? b) =>
+        b is not null && string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
+    public void AttachInstaller(GameInstaller installer, ReleasePackageLoader loader, PendingJobStore jobs)
+    {
+        m_Installer = installer; m_Loader = loader; m_Jobs = jobs;
+        m_PendingJob = jobs.Load();
+        m_RollbackConfirmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        m_RollbackConfirmTimer.Tick += (_, _) => { m_RollbackConfirmTimer.Stop(); RollbackArmed = false; };
+
+        // Finish an update or rollback that a crash or power cut interrupted, before anything looks at the files.
+        if (m_Settings.InstallDirectory is { } dir && Directory.Exists(dir))
+        {
+            try
+            {
+                if (installer.Recover(dir) is { } finished)
+                    Say($"Finished an interrupted {finished.Split(' ')[0]} (the launcher was closed part-way).", StatusTone.Good);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                m_Log.Error("Could not finish an interrupted update.", e);
+                Say("An interrupted update couldn't be finished yet: " + e.Message, StatusTone.Error);
+            }
+        }
+        Refresh();
+    }
+
+    /// <summary>Status line for a paused job, shown when nothing more urgent is.</summary>
+    (string text, StatusTone tone)? JobStatus() => ResumableJob is { } j
+        ? (j.Kind == PendingJob.Install
+            ? $"The download of D.M.TVR {j.Version} is paused. Resume to carry on where it stopped."
+            : $"The update to {j.Version} is paused. Resume to carry on where it stopped.", StatusTone.Warn)
+        : null;
+
+    void RefreshInstallExtras()
+    {
+        // Rollback: worked out when the installed version changes, not every poll (it checks signatures and files).
+        var key = m_Install.Status == InstallStatus.Installed && !IsInstalling ? $"{m_Install.Directory}|{m_Install.Record!.Version}|{m_Install.Record.InstalledUtc:O}" : null;
+        if (key != m_RollbackKey)
+        {
+            m_RollbackKey = key;
+            RollbackVersion = key is null || m_Installer is null ? null : m_Installer.RollbackVersion(m_Install.Directory!);
+        }
+        CanPlayAnyway = !m_GameRunning && !IsInstalling && m_Install.Status is InstallStatus.Installed
+                        && m_Action is PrimaryAction.DownloadUpdate or PrimaryAction.ResumeDownload;
+        PlayAnywayText = CanPlayAnyway ? $"Play v{m_Install.Record!.Version} without updating" : "";
+    }
+
+    // ---- fresh install ------------------------------------------------------------------------
     async Task OpenInstallAsync()
     {
-        var release = m_LastCheck?.Latest;
+        var release = Latest;
         if (release is null || m_Loader is null) return;
         IsInstallPanelOpen = true;
         IsLoadingPackage = true;
@@ -45,9 +124,7 @@ public sealed partial class MainViewModel
         InstallTarget = m_Settings.InstallDirectory is { } d && !Directory.Exists(d) ? d : m_Paths.DefaultInstallDirectory;
         try
         {
-            var repo = m_Config.Channels[Channel];
-            string? token = repo.RequiresSignIn ? await ValidTokenAsync() : null;
-            m_Package = await m_Loader.LoadAsync(release, Channel, token, CancellationToken.None);
+            m_Package = await LoadLatestAsync(release);
             UpdateInstallCheck();
         }
         catch (Exception e) when (e is IntegrityException or InvalidDataException or HttpRequestException or TaskCanceledException)
@@ -57,6 +134,13 @@ public sealed partial class MainViewModel
             InstallProblem = "This release can't be installed: " + e.Message;
         }
         finally { IsLoadingPackage = false; }
+    }
+
+    async Task<InstallPackage> LoadLatestAsync(ReleaseInfo release)
+    {
+        var repo = m_Config.Channels[Channel];
+        string? token = repo.RequiresSignIn ? await ValidTokenAsync() : null;
+        return await m_Loader!.LoadAsync(release, Channel, token, CancellationToken.None);
     }
 
     void UpdateInstallCheck()
@@ -70,7 +154,7 @@ public sealed partial class MainViewModel
         CanStartInstall = InstallProblem.Length == 0;
     }
 
-    static string Size(long bytes) => bytes >= 1e9 ? $"{bytes / 1e9:0.00} GB" : $"{bytes / 1e6:0} MB";
+    static string Size(long bytes) => bytes >= 1e9 ? $"{bytes / 1e9:0.00} GB" : $"{Math.Max(bytes / 1e6, bytes > 0 ? 1 : 0):0} MB";
 
     [RelayCommand]
     void ChooseInstallFolder()
@@ -89,35 +173,76 @@ public sealed partial class MainViewModel
     [RelayCommand]
     async Task StartInstall()
     {
-        if (m_Package is null || m_Installer is null || !CanStartInstall) return;
+        if (m_Package is not { } package || !CanStartInstall) return;
         IsInstallPanelOpen = false;
+        var job = new PendingJob(PendingJob.Install, package.Manifest.Version, Channel, Path.GetFullPath(InstallTarget));
+        await RunJobAsync(job, () => Task.FromResult(package));
+    }
+
+    // ---- update / resume ----------------------------------------------------------------------
+    async Task StartUpdateAsync()
+    {
+        if (Latest is not { } release || m_Settings.InstallDirectory is not { } dir) return;
+        var job = new PendingJob(PendingJob.Update, release.Version.ToString(), Channel, Path.GetFullPath(dir));
+        await RunJobAsync(job, () => LoadLatestAsync(release));
+    }
+
+    async Task ResumeAsync()
+    {
+        if (ResumableJob is not { } job || Latest is not { } release) return;
+        await RunJobAsync(job, () => LoadLatestAsync(release));
+    }
+
+    /// <summary>Runs an install or update with real progress. Saved first, so closing the launcher only pauses it.</summary>
+    async Task RunJobAsync(PendingJob job, Func<Task<InstallPackage>> load)
+    {
+        if (m_Installer is null || m_Jobs is null || IsInstalling) return;
+        bool update = job.Kind == PendingJob.Update;
         IsInstalling = true;
+        m_BusyLabel = update ? "UPDATING" : "INSTALLING";
         Say(null);
+        ProgressFraction = 0;
+        ProgressStageText = update ? "Checking the update" : "Checking the release";
+        ProgressBytesText = ProgressSpeedText = "";
         m_InstallCts = new CancellationTokenSource();
-        var target = InstallTarget;
         var progress = new Progress<InstallProgress>(ShowProgress);
+        m_Jobs.Save(job);
+        m_PendingJob = job;
         Refresh();
         try
         {
-            await m_Installer.InstallAsync(m_Package, target, progress, m_InstallCts.Token);
-            m_Settings.InstallDirectory = target;
-            Save();
-            Say($"D.M.TVR {m_Package.Manifest.Version} is installed. Every file was checked.", StatusTone.Good);
+            var package = await load();
+            if (update)
+            {
+                var plan = await m_Installer.UpdateAsync(package, job.InstallDirectory, progress, m_InstallCts.Token,
+                    isGameRunning: () => m_Install.ExecutablePath is { } exe && GameLauncher.IsRunning(exe));
+                Say($"Updated to {package.Manifest.Version}. Downloaded {Size(plan.DownloadSize)} of {Size(package.Manifest.DownloadSize)}; every changed file was checked.", StatusTone.Good);
+            }
+            else
+            {
+                await m_Installer.InstallAsync(package, job.InstallDirectory, progress, m_InstallCts.Token);
+                m_Settings.InstallDirectory = job.InstallDirectory;
+                Save();
+                Say($"D.M.TVR {package.Manifest.Version} is installed. Every file was checked.", StatusTone.Good);
+            }
+            m_Jobs.Clear();
+            m_PendingJob = null;
         }
         catch (OperationCanceledException)
         {
-            Say("Install cancelled. Downloaded packages are kept, so installing again carries on where it stopped.", StatusTone.Neutral);
+            Say("Paused. What's downloaded is kept: Resume carries on where it stopped, even after closing the launcher.", StatusTone.Neutral);
         }
         catch (Exception e) when (e is IntegrityException or InvalidDataException or IOException or HttpRequestException or UnauthorizedAccessException or TimeoutException)
         {
-            m_Log.Error("Install failed.", e);
-            Say("Install failed: " + e.Message, StatusTone.Error);
+            m_Log.Error(update ? "Update failed." : "Install failed.", e);
+            Say((update ? "Update stopped: " : "Install stopped: ") + e.Message, StatusTone.Error);
         }
         finally
         {
             IsInstalling = false;
             m_InstallCts.Dispose();
             m_InstallCts = null;
+            m_RollbackKey = "";   // re-check what can be rolled back
             Refresh();
         }
     }
@@ -125,19 +250,47 @@ public sealed partial class MainViewModel
     [RelayCommand]
     void CancelInstall() => m_InstallCts?.Cancel();
 
+    [RelayCommand]
+    void PlayAnyway()
+    {
+        if (!CanPlayAnyway) return;
+        Play();
+        Refresh();
+    }
+
+    // ---- rollback -----------------------------------------------------------------------------
+    [RelayCommand]
+    void RollbackGame()
+    {
+        if (m_Installer is null || RollbackVersion is null || m_Install.Directory is not { } dir || IsInstalling) return;
+        if (!RollbackArmed) { RollbackArmed = true; m_RollbackConfirmTimer?.Start(); return; }
+        m_RollbackConfirmTimer?.Stop();
+        RollbackArmed = false;
+        try
+        {
+            var v = m_Installer.Rollback(dir, () => m_Install.ExecutablePath is { } exe && GameLauncher.IsRunning(exe));
+            Say($"Back on version {v}. Your saves weren't touched.", StatusTone.Good);
+        }
+        catch (Exception e) when (e is IntegrityException or IOException or UnauthorizedAccessException)
+        {
+            m_Log.Error("Rollback failed.", e);
+            Say("Couldn't roll back: " + e.Message, StatusTone.Error);
+        }
+        m_RollbackKey = "";
+        Refresh();
+    }
+
     void ShowProgress(InstallProgress p)
     {
         ProgressFraction = p.Fraction;
         ProgressStageText = p.Stage switch
         {
-            InstallStage.Downloading => p.Detail,
-            InstallStage.Extracting => p.Detail,
+            InstallStage.Downloading or InstallStage.Extracting or InstallStage.Finishing => p.Detail,
             InstallStage.Verifying => "Checking every file",
-            InstallStage.Finishing => "Finishing up",
-            InstallStage.Done => "Installed",
+            InstallStage.Done => m_BusyLabel == "UPDATING" ? "Updated" : "Installed",
             _ => "Preparing",
         };
-        ProgressBytesText = $"{Size(p.BytesDone)} of {Size(p.BytesTotal)}  ·  {p.Fraction:P0}";
+        ProgressBytesText = p.BytesTotal > 0 ? $"{Size(p.BytesDone)} of {Size(p.BytesTotal)}  ·  {p.Fraction:P0}" : "";
         ProgressSpeedText = p.BytesPerSecond > 1 && p.Stage == InstallStage.Downloading
             ? $"{p.BytesPerSecond / 1e6:0.0} MB/s" + (p.Remaining is { } r ? $"  ·  {Eta(r)} left" : "")
             : "";
@@ -150,6 +303,7 @@ public sealed partial class MainViewModel
     public void DevUseToken(string token) { m_Token = new Core.Auth.GitHubToken(token, null, null, null); IsSignedIn = true; }
     public Task DevOpenInstallAsync() => OpenInstallAsync();
     public void DevSetInstallTarget(string dir) { InstallTarget = dir; UpdateInstallCheck(); }
+    public string DevPrimaryAction => m_Action.ToString();
 #endif
 
     static string Eta(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min" : $"{t.Seconds} s";

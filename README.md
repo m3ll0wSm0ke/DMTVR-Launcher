@@ -20,7 +20,13 @@ In development, milestone by milestone. What works **today** (Milestone 4):
 - **Play** in VR or **flat screen**, extra launch arguments, knows when the game is running.
 - Settings saved per user; logs in `%LOCALAPPDATA%\D.M.TVR Launcher\logs`.
 
-Coming next: updates, resume and rollback (M5), verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
+- **Updates** download only the packages whose files changed (a one-file fix is one ~80 MB package, not the whole
+  game), are applied in one checked step that survives a crash or power cut, and keep the previous version so
+  **Roll back** (Settings) puts it back. Player files (saves, logs, anything you added) are never touched.
+- A paused or interrupted download **resumes** where it stopped, even after closing the launcher or restarting the PC.
+- "Play without updating" stays available when an update is waiting.
+
+Coming next: verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
 
 ## Building
 

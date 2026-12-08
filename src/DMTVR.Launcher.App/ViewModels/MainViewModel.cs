@@ -96,9 +96,11 @@ public sealed partial class MainViewModel : ObservableObject
         m_GameRunning = m_Install.ExecutablePath is not null && GameLauncher.IsRunning(m_Install.ExecutablePath);
         if (wasRunning && !m_GameRunning) { m_Log.Info("Game closed."); Say(null); }
 
+        bool updateAvailable = UpdateAvailable;
         m_Action = PrimaryActionResolver.Resolve(new LauncherSnapshot(m_Install.Status, m_GameRunning,
-            Busy: IsInstalling, CanInstall: CanInstallLatest));
-        PrimaryLabel = m_Action == PrimaryAction.Busy ? "INSTALLING" : PrimaryActionResolver.Label(m_Action);
+            Busy: IsInstalling, UpdateAvailable: updateAvailable, DownloadPaused: ResumableJob is not null,
+            CanInstall: CanInstallLatest, CanUpdate: updateAvailable));
+        PrimaryLabel = m_Action == PrimaryAction.Busy ? m_BusyLabel : PrimaryActionResolver.Label(m_Action);
         PrimaryEnabled = m_Action is not (PrimaryAction.Playing or PrimaryAction.Busy);
 
         InstalledVersionText = m_Install.Status switch
@@ -117,6 +119,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsInstalling) { StatusText = ProgressStageText; StatusTone = StatusTone.Good; }
         else if (m_Message is not null) { StatusText = m_Message; StatusTone = m_MessageTone; }
         else if (m_GameRunning) { StatusText = "D.M.TVR is running."; StatusTone = StatusTone.Good; }
+        else if (JobStatus() is { } js) { StatusText = js.text; StatusTone = js.tone; }
         else if (update is { } u) { StatusText = u.text; StatusTone = u.tone; }
         else
         {
@@ -137,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _ => StatusTone.Neutral,
             };
         }
+        RefreshInstallExtras();
     }
 
     static string FreeSpace(string path)
@@ -162,6 +166,8 @@ public sealed partial class MainViewModel : ObservableObject
             case PrimaryAction.Play: Play(); break;
             case PrimaryAction.LocateGame: LocateGame(); break;
             case PrimaryAction.Install: _ = OpenInstallAsync(); break;
+            case PrimaryAction.DownloadUpdate: _ = StartUpdateAsync(); break;
+            case PrimaryAction.ResumeDownload: _ = ResumeAsync(); break;
         }
         Refresh();
     }
@@ -204,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] void OpenSettings() { Refresh(); IsSettingsOpen = true; }
-    [RelayCommand] void CloseSettings() { IsSettingsOpen = false; ResetArmed = false; }
+    [RelayCommand] void CloseSettings() { IsSettingsOpen = false; ResetArmed = false; RollbackArmed = false; }
     [RelayCommand] void OpenGitHub() { if (m_Config.Links.GitHub is { } u) m_Shell.OpenUrl(u); }
     [RelayCommand] void OpenDiscord() { if (m_Config.Links.Discord is { } u) m_Shell.OpenUrl(u); }
     [RelayCommand] void OpenWebsite() { if (m_Config.Links.Website is { } u) m_Shell.OpenUrl(u); }

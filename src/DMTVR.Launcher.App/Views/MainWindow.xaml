@@ -129,6 +129,8 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Margin="10,0,0,0" FontSize="13" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560"/>
                 </StackPanel>
+                <Button Style="{StaticResource LinkButton}" Margin="19,8,0,0" HorizontalAlignment="Left" Content="{Binding PlayAnywayText}"
+                        Command="{Binding PlayAnywayCommand}" Visibility="{Binding CanPlayAnyway, Converter={StaticResource Vis}}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Width="320">
@@ -287,6 +289,30 @@
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <Button Style="{StaticResource SecondaryButton}" Content="Change folder" Command="{Binding LocateGameCommand}"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Margin="8,0,0,0" Command="{Binding OpenGameFolderCommand}" IsEnabled="{Binding CanOpenGameFolder}"/>
+                            </StackPanel>
+                            <!-- One step back to the version before the last update (only when every kept file checks out) -->
+                            <StackPanel Margin="0,18,0,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers><DataTrigger Binding="{Binding RollbackVersion}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap">
+                                    <Run Text="The version before your last update is kept:"/> <Run Text="{Binding RollbackVersion, Mode=OneWay, StringFormat=v{0}}" Foreground="{StaticResource Text}"/><Run Text=". Going back never touches your saves."/>
+                                </TextBlock>
+                                <Button Margin="0,10,0,0" HorizontalAlignment="Left" Command="{Binding RollbackGameCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                            <Setter Property="Content" Value="Roll back"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RollbackArmed}" Value="True">
+                                                    <Setter Property="Content" Value="Click again to roll back"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Danger}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </StackPanel>
 
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,26"/>

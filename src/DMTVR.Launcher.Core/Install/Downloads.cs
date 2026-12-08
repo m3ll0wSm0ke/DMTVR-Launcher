@@ -141,6 +141,9 @@ public sealed class TransferMeter
         m_WindowStart = m_Now();
     }
 
+    /// <summary>Counts bytes that were already on disk (resumed work) without touching the speed estimate.</summary>
+    public void Skip(long bytes) => Done = Math.Clamp(Done + bytes, 0, Total);
+
     public void Add(long bytes)
     {
         Done = Math.Max(0, Done + bytes);
