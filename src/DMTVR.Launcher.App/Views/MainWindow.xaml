@@ -228,7 +228,9 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Copyright}" Style="{StaticResource Label}"/>
                     <TextBlock Text="·" Style="{StaticResource Label}" Margin="10,0"/>
-                    <TextBlock Style="{StaticResource Label}"><Run Text="Launcher "/><Run Text="{Binding LauncherVersion, Mode=OneWay}"/></TextBlock>
+                    <TextBlock Style="{StaticResource Label}" VerticalAlignment="Center"><Run Text="Launcher "/><Run Text="{Binding LauncherVersion, Mode=OneWay}"/></TextBlock>
+                    <Button Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Center" Content="{Binding LauncherUpdateText}"
+                            Command="{Binding UpdateLauncherCommand}" Visibility="{Binding LauncherUpdateAvailable, Converter={StaticResource Vis}}"/>
                 </StackPanel>
             </Grid>
         </Border>

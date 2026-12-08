@@ -35,8 +35,8 @@ public sealed class ReleasePackageLoader
         GitHubAsset Asset(string name) => release.Assets.FirstOrDefault(a => a.Name == name)
             ?? throw new IntegrityException($"Release {release.Tag} has no {name}; it can't be installed by the launcher.");
 
-        var manifestBytes = await FetchSmallAsync(SourceFor(Asset(ReleaseAssets.Manifest), token), ct).ConfigureAwait(false);
-        var sigBytes = await FetchSmallAsync(SourceFor(Asset(ReleaseAssets.ManifestSignature), token), ct).ConfigureAwait(false);
+        var manifestBytes = await FetchSmallAsync(m_Http, SourceFor(Asset(ReleaseAssets.Manifest), token), MaxManifestBytes, ct).ConfigureAwait(false);
+        var sigBytes = await FetchSmallAsync(m_Http, SourceFor(Asset(ReleaseAssets.ManifestSignature), token), MaxManifestBytes, ct).ConfigureAwait(false);
 
         ManifestSignature.Verify(manifestBytes, sigBytes, m_Keys);          // authenticity first
         var manifest = GameManifest.Parse(manifestBytes, m_GameId);           // then structure
@@ -52,14 +52,16 @@ public sealed class ReleasePackageLoader
         return new InstallPackage(manifest, manifestBytes, sigBytes, channel, p => SourceFor(assets[p.Name], token));
     }
 
-    async Task<byte[]> FetchSmallAsync(DownloadSource s, CancellationToken ct)
+    /// <summary>Downloads a small file (manifest, signature) into memory, refusing anything over <paramref name="max"/> bytes.</summary>
+    internal static async Task<byte[]> FetchSmallAsync(HttpClient http, DownloadSource s, long max, CancellationToken ct)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, s.Url);
         if (s.OctetStream) req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
         if (s.Token is not null) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", s.Token);
-        using var res = await m_Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        if (s.Url.Scheme != Uri.UriSchemeHttps) throw new IntegrityException("Downloads must use HTTPS.");
+        using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!res.IsSuccessStatusCode) throw new IntegrityException($"Couldn't download the release manifest ({(int)res.StatusCode}).");
-        if (res.Content.Headers.ContentLength > MaxManifestBytes) throw new IntegrityException("The release manifest is too large.");
+        if (res.Content.Headers.ContentLength > max) throw new IntegrityException("The release manifest is too large.");
         await using var body = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var ms = new MemoryStream();
         var buffer = new byte[81920];
@@ -67,7 +69,7 @@ public sealed class ReleasePackageLoader
         while ((n = await body.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
         {
             ms.Write(buffer, 0, n);
-            if (ms.Length > MaxManifestBytes) throw new IntegrityException("The release manifest is too large.");
+            if (ms.Length > max) throw new IntegrityException("The release manifest is too large.");
         }
         return ms.ToArray();
     }

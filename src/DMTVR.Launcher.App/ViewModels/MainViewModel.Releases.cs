@@ -96,6 +96,7 @@ public sealed partial class MainViewModel
             IsChecking = false;
             Refresh();
         }
+        await CheckLauncherAsync(force);
     }
 
     void ShowRelease(ReleaseInfo? r, string message, bool isError)

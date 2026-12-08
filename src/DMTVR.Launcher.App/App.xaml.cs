@@ -40,6 +40,12 @@ public partial class App : Application
         if (Environment.GetEnvironmentVariable("DMTVR_DEV_GITHUB_TOKEN") is { Length: > 0 } devToken) vm.DevUseToken(devToken);
 #endif
         var http = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
+        // Self-update: a newer launcher from the launcher's own public releases, checked against the signed launcher manifest.
+        var selfDownloads = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
+        selfDownloads.Timeout = Timeout.InfiniteTimeSpan;
+        int from = Array.IndexOf(e.Args, "--updated-from");
+        vm.AttachSelfUpdate(new Core.SelfUpdate.LauncherUpdater(http, new Core.Install.FileDownloader(selfDownloads), config.ManifestKeys, m_Log, paths.Root),
+                            Environment.ProcessPath, from >= 0 && from + 1 < e.Args.Length ? e.Args[from + 1] : null);
         vm.AttachReleases(new Core.Releases.ReleaseService(new Core.Releases.GitHubReleaseClient(http), Path.Combine(paths.Root, "cache"), m_Log),
                           new TokenStore(paths.Root, m_Log), http);
         // Big downloads: no overall timeout (a 1 GB pack can take a while); FileDownloader's stall timeout catches dead links.

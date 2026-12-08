@@ -1,12 +1,15 @@
 ﻿using System.Security.Cryptography;
 using DMTVR.Launcher.Core.Config;
 using DMTVR.Launcher.Core.Manifest;
+using DMTVR.Launcher.Core.SelfUpdate;
 using DMTVR.Launcher.Core.Versioning;
 
 // D.M.TVR release publisher (runs on the publisher's PC, never shipped to players).
 //   keygen  --out <folder> --id <key-id>        create the manifest signing key pair (private key stays in <folder>)
 //   pack    --build <folder> --version <semver> --channel <stable|playtest> --out <folder> --key <private.pem> --key-id <id>
 //   verify  --dir <folder>                      check packs + manifest + signature against launcher.config.json
+//   sign-launcher --exe <DMTVR Launcher.exe> --out <folder> --key <private.pem> --key-id <id>
+//                                               copy the published launcher as DMTVR-Launcher.exe + signed launcher manifest
 
 static string Arg(string[] a, string name, string? fallback = null)
 {
@@ -83,8 +86,34 @@ try
             Console.WriteLine($"verified {m.Version}: signature OK, {m.Packs.Count} packs OK.");
             return 0;
         }
+        case "sign-launcher":
+        {
+            var config = LoadConfig();
+            var exe = Arg(args, "--exe");
+            var outDir = Arg(args, "--out");
+            if (Directory.Exists(outDir) && Directory.EnumerateFileSystemEntries(outDir).Any()) throw new InvalidOperationException($"{outDir} must be empty.");
+            var keyId = Arg(args, "--key-id");
+            if (config.ManifestKeys.All(k => k.Id != keyId)) throw new ArgumentException($"Key '{keyId}' is not trusted by launcher.config.json.");
+            // The version comes from the exe itself, so the manifest can never claim a different build.
+            var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe);
+            var version = (info.ProductVersion ?? "").Split('+')[0];
+            if (!SemVersion.TryParse(version, out var v)) throw new InvalidDataException($"{exe} has no semantic product version ('{info.ProductVersion}').");
+            using var key = ECDsa.Create();
+            key.ImportFromPem(File.ReadAllText(Arg(args, "--key")));
+            Directory.CreateDirectory(outDir);
+            var target = Path.Combine(outDir, LauncherAssets.Exe);
+            File.Copy(exe, target);
+            var m = new LauncherManifest { Version = v!.ToString(), Size = new FileInfo(target).Length, Sha256 = PackBuilder.HashFile(target), Created = DateTimeOffset.UtcNow };
+            var bytes = m.ToBytes();
+            File.WriteAllBytes(Path.Combine(outDir, LauncherAssets.Manifest), bytes);
+            File.WriteAllBytes(Path.Combine(outDir, LauncherAssets.ManifestSignature), ManifestSignature.Sign(bytes, key, keyId));
+            ManifestSignature.Verify(bytes, File.ReadAllBytes(Path.Combine(outDir, LauncherAssets.ManifestSignature)), config.ManifestKeys);
+            LauncherManifest.Parse(bytes);
+            Console.WriteLine($"OK launcher {m.Version}: {m.Size / 1e6:0.0} MB, sha256 {m.Sha256[..12]}...");
+            return 0;
+        }
         default:
-            Console.Error.WriteLine("usage: keygen | pack | verify (see the comment at the top of Program.cs)");
+            Console.Error.WriteLine("usage: keygen | pack | verify | sign-launcher (see the comment at the top of Program.cs)");
             return 2;
     }
 }

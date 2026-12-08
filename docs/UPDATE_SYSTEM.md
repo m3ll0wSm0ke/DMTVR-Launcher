@@ -102,11 +102,32 @@ differs from the version before. Rolling back uses the same journal. Only one st
 reads; files the manifest doesn't list (saves, logs, things the player added) are ignored.
 
 **Repair** downloads only the packs that hold damaged or missing files, from the release of the installed version,
-verifies them, and swaps them in under the same journal as updates (`.dmtvrepair\`, kind `repair`). The previous
+verifies them, and swaps them in under the same journal as updates (`.dmtvr
+epair\`, kind `repair`). The previous
 version kept for rollback is not touched. If that release is gone from GitHub but a newer one exists, the damaged
 files are fixed by updating to it instead.
 
 **Adopt.** A build with no launcher records (unzipped by hand) is checked against the newest release on the channel.
 If every file matches, the launcher writes its records and manages it from then on; if some differ, Repair replaces
 just those and adopts it.
+
+## Launcher self-update (Milestone 7)
+
+Launcher releases live on the public `m3ll0wSm0ke/DMTVR-Launcher` repo, tagged `vX.Y.Z`, with three assets:
+`DMTVR-Launcher.exe`, `launcher-manifest.json` (`{schema, product: "dmtvr-launcher", version, file, size, sha256}`)
+and `launcher-manifest.json.sig` (same key and format as game manifests).
+
+When it checks for game updates, the launcher also checks its own repo (cached the same way). A newer version is
+offered only if the manifest's signature verifies, its version equals the release tag, and the exe's size on GitHub
+matches. "Update" in the footer downloads the exe into `%LOCALAPPDATA%\D.M.TVR Launcher\launcher-update\`
+(resumable) and checks its SHA-256. Then the running launcher renames itself to `DMTVR Launcher.exe.old` (Windows
+allows renaming a running program), the new exe takes its name, and the new launcher is started with
+`--updated-from <old version>`. It deletes the `.old` file on start. If the new one can't start, the old one is put back.
+If the folder doesn't allow the swap, the launcher never asks for administrator rights: it links to the release page.
+
+Publishing: bump `<Version>` in `Directory.Build.props`, commit and push, then
+`tools/publish_launcher.sh --notes notes.md`. It runs the tests, builds the single-file exe, signs the manifest
+(`Publisher sign-launcher`, which reads the version from the exe itself) and creates the release.
+The launcher exe isn't Authenticode-signed yet, so Windows SmartScreen may warn on the first download
+("More info" > "Run anyway"); see the README.
 

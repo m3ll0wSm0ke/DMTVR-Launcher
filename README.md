@@ -30,6 +30,8 @@ In development, milestone by milestone. What works **today** (Milestone 4):
   damaged or missing ones. A build you unzipped yourself is checked against the newest release and, once every file
   matches (or is repaired), the launcher manages it like its own install.
 
+- The launcher **updates itself** from its own GitHub releases (signed and checked, no admin rights).
+
 Coming next: verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
 
 ## Building
