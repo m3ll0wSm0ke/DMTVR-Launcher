@@ -31,6 +31,10 @@ public sealed record LauncherConfig
     public required IReadOnlyDictionary<string, RepositoryRef> Channels { get; init; }
     public required RepositoryRef LauncherRepository { get; init; }
     public required LinkSet Links { get; init; }
+    /// <summary>Public client ID of the D.M.TVR GitHub App (device-flow sign-in for private channels). Not a secret. Null = no sign-in.</summary>
+    public string? GitHubAppClientId { get; init; }
+
+    public bool CanSignIn => !string.IsNullOrWhiteSpace(GitHubAppClientId);
 
     static readonly JsonSerializerOptions Json = new()
     {
@@ -52,6 +56,8 @@ public sealed record LauncherConfig
         if (!Install.PathGuard.IsSafeRelativePath(GameExecutable)) throw new InvalidDataException("GameExecutable must be a safe relative path.");
         if (!Install.PathGuard.IsSafeRelativePath(GameDataFolder)) throw new InvalidDataException("GameDataFolder must be a safe relative path.");
         if (!Channels.ContainsKey("stable")) throw new InvalidDataException("A 'stable' channel is required.");
+        if (GitHubAppClientId is { } id && (id.Length is < 8 or > 64 || !id.All(char.IsAsciiLetterOrDigit)))
+            throw new InvalidDataException("githubAppClientId is not a GitHub client ID.");
         foreach (var link in new[] { Links.GitHub, Links.Discord, Links.Website })
             if (link is not null && !IsHttpsUrl(link)) throw new InvalidDataException($"Links must be https URLs: '{link}'.");
     }

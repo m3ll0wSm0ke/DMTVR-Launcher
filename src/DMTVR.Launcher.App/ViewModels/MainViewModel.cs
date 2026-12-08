@@ -112,8 +112,10 @@ public sealed partial class MainViewModel : ObservableObject
         CanOpenGameFolder = dir is not null && Directory.Exists(dir);
         FreeSpaceText = FreeSpace(dir ?? m_Paths.DefaultInstallDirectory);
 
+        var update = UpdateStatus();
         if (m_Message is not null) { StatusText = m_Message; StatusTone = m_MessageTone; }
         else if (m_GameRunning) { StatusText = "D.M.TVR is running."; StatusTone = StatusTone.Good; }
+        else if (update is { } u) { StatusText = u.text; StatusTone = u.tone; }
         else
         {
             StatusText = m_Install.Status switch

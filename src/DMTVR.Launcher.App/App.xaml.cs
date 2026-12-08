@@ -36,6 +36,9 @@ public partial class App : Application
 
         var store = new SettingsStore(paths.SettingsFile, m_Log);
         var vm = new MainViewModel(config, store.Load(), store, paths, m_Log, new WindowsShell());
+        var http = Core.Releases.GitHubReleaseClient.CreateHttpClient(vm.LauncherVersion);
+        vm.AttachReleases(new Core.Releases.ReleaseService(new Core.Releases.GitHubReleaseClient(http), Path.Combine(paths.Root, "cache"), m_Log),
+                          new TokenStore(paths.Root, m_Log), http);
         var window = new MainWindow(vm);
         MainWindow = window;
 
@@ -48,7 +51,9 @@ public partial class App : Application
             window.ContentRendered += async (_, _) =>
             {
                 if (settings) vm.OpenSettingsCommand.Execute(null);
-                await Task.Delay(900);
+                await Task.Delay(600);
+                for (int i = 0; i < 100 && vm.IsChecking; i++) await Task.Delay(100);
+                await Task.Delay(300);
                 Snapshot(window, file);
                 Shutdown();
             };

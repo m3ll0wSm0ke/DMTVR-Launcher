@@ -12,6 +12,8 @@
     "playtest": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Playtest", "requiresSignIn": true }
   },
   "launcherRepository": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Launcher", "requiresSignIn": false },
+  // Filled in once the owner registers the D.M.TVR GitHub App (needed only for the private playtest channel).
+  "githubAppClientId": null,
   "links": {
     "github": "https://github.com/m3ll0wSm0ke/DMTVR-Releases",
     "discord": null,

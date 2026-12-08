@@ -19,6 +19,9 @@ public sealed class LauncherSettings
     public DisplayMode DisplayMode { get; set; } = DisplayMode.VirtualReality;
     /// <summary>Extra command-line arguments for the game, added after the launcher's own.</summary>
     public string LaunchArguments { get; set; } = "";
+    /// <summary>"stable" (default) or another channel from the configuration, e.g. "playtest".</summary>
+    public string Channel { get; set; } = "stable";
+    public bool AutoCheckForUpdates { get; set; } = true;
 
     /// <summary>Fixes anything out of range; returns the list of corrections made (for the log).</summary>
     public List<string> Sanitize()
@@ -31,6 +34,8 @@ public sealed class LauncherSettings
         LaunchArguments ??= "";
         if (LaunchArguments.Length > MaxLaunchArgumentsLength || LaunchArguments.Any(char.IsControl))
         { fixes.Add("launch arguments cleared (too long or control characters)"); LaunchArguments = ""; }
+        if (string.IsNullOrWhiteSpace(Channel) || Channel.Length > 32 || !Channel.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
+        { fixes.Add("channel reset to stable"); Channel = "stable"; }
         return fixes;
     }
 }

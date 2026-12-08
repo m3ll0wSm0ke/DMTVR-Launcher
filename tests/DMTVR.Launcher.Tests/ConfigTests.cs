@@ -23,6 +23,16 @@ public class ConfigTests
         Assert.True(c.Channels["playtest"].RequiresSignIn);
         Assert.Null(c.Links.Discord);   // owner has not given one yet
         Assert.Null(c.Links.Website);
+        Assert.False(c.CanSignIn);      // until the owner registers the GitHub App
+    }
+
+    [Fact]
+    public void Client_id_must_look_like_one()
+    {
+        var bad = ShippedText().Replace("\"githubAppClientId\": null", "\"githubAppClientId\": \"<script>\"");
+        Assert.Throws<InvalidDataException>(() => LauncherConfig.Load(new MemoryStream(Encoding.UTF8.GetBytes(bad))));
+        var good = ShippedText().Replace("\"githubAppClientId\": null", "\"githubAppClientId\": \"Iv23liAbCdEf123456\"");
+        Assert.True(LauncherConfig.Load(new MemoryStream(Encoding.UTF8.GetBytes(good))).CanSignIn);
     }
 
     [Fact]
