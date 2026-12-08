@@ -16,7 +16,7 @@ public static class ReleaseSelector
         {
             if (r.Draft) continue;
             if (r.Prerelease && !includePreReleases) continue;
-            if (!SemVersion.TryParse(r.TagName, out var v)) continue;
+            if (!SemVersion.TryParse(r.TagName, out var v) && !TryMarkerVersion(r, out v)) continue;
             if (v!.IsPreRelease && !includePreReleases) continue;   // a "1.0.0-beta" tag not flagged as pre-release
             var assets = r.Assets
                 .Where(a => a.State is null or "uploaded")
@@ -27,6 +27,17 @@ public static class ReleaseSelector
         }
         list.Sort((a, b) => b.Version.CompareTo(a.Version));
         return list;
+    }
+
+    /// <summary>A build-name tag: the version comes from the release's dmtvr-version-X.Y.Z.txt asset (exactly one).</summary>
+    static bool TryMarkerVersion(GitHubRelease r, out SemVersion? v)
+    {
+        v = null;
+        var markers = r.Assets.Where(a => a.Name.StartsWith(ReleaseAssets.VersionMarkerPrefix, StringComparison.Ordinal)
+                                          && a.Name.EndsWith(ReleaseAssets.VersionMarkerSuffix, StringComparison.Ordinal)).ToList();
+        if (markers.Count != 1) return false;
+        var text = markers[0].Name[ReleaseAssets.VersionMarkerPrefix.Length..^ReleaseAssets.VersionMarkerSuffix.Length];
+        return SemVersion.TryParse(text, out v);
     }
 
     public static ReleaseInfo? Latest(IEnumerable<GitHubRelease> releases, bool includePreReleases) =>

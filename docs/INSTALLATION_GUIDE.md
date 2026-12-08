@@ -48,3 +48,10 @@ newer is needed (1.0.0 stops at start with a "not a valid ECDSA public key" mess
 
 Windows Settings, Apps, **D.M.TVR Launcher**, Uninstall (or Settings in the launcher, **Uninstall launcher**). The
 game and your saves are left where they are; delete the game folder yourself if you want it gone.
+
+
+## Steam Deck notes (launcher 1.0.2)
+
+- The launcher ships its own fonts and draws in software mode under Proton (no more empty boxes or black window).
+- Controls: D-pad / left stick move, A press, B back, Start / Menu opens Settings, LB / RB jump, right stick scrolls.
+- D.M.TVR's builds are private on GitHub: press **Sign in with GitHub**, open the address shown on a phone or PC and type the code.

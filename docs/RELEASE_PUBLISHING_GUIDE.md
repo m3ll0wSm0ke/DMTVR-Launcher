@@ -64,3 +64,14 @@ PC, and only the small launcher is built in the cloud.
 
 `gh release delete v<version> --repo m3ll0wSm0ke/<repo> --cleanup-tag`. Keep the newest and the one before it
 (players roll back to the previous version locally, but a fresh install can only get what's published).
+
+
+## Game builds on the game repo (2026-12-09, launcher 1.0.2 and later)
+
+The launcher now installs the latest release of `m3ll0wSm0ke/DMTVRPROJECT` (see UPDATE_SYSTEM.md). For every game build release:
+
+1. Make the game's release as usual (tag = build name, `DMTVR-latest.zip` + `DMTVR-Quest.apk`; keep only the latest).
+2. `tools/attach_to_game_release.sh --build "E:/Unity Project D.M.TVR/Project D.M.T VR/Builds/<name>" --tag <name>`. The version defaults to the next minor after `tools/game-version.txt`.
+3. Commit `tools/game-version.txt`.
+
+Installed launchers see the new build on their next start. `publish_release.sh` (DMTVR-Releases / DMTVR-Playtest) is kept for a later public channel.

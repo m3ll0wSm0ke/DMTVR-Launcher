@@ -53,6 +53,7 @@ public sealed partial class MainViewModel
         if (!m_Settings.AutoDownloadUpdates || IsInstalling || m_GameRunning) return;
         if (ResumableJob is { Kind: PendingJob.Update }) { m_Log.Info("Auto-download: resuming the paused update."); _ = ResumeAsync(); }
         else if (UpdateAvailable) { m_Log.Info("Auto-download: starting the update."); _ = StartUpdateAsync(); }
+        else if (HandBuildUpdate) { m_Log.Info("Auto-download: updating the hand-added build."); _ = VerifyAndRepairAsync(repair: true); }
     }
 
     [RelayCommand]
@@ -76,7 +77,7 @@ public sealed partial class MainViewModel
                 ["Paused job"] = m_PendingJob is { } j ? $"{j.Kind} {j.Version}" : "none",
                 ["Previous version kept"] = RollbackVersion ?? "none",
                 ["Download limit"] = DownloadLimitText,
-                ["Auto-check / auto-download"] = $"{m_Settings.AutoCheckForUpdates} / {m_Settings.AutoDownloadUpdates}",
+                ["Auto-download"] = m_Settings.AutoDownloadUpdates.ToString(),
             };
             var report = await DiagnosticReport.BuildAsync(facts, m_Http, CancellationToken.None);
             int n = await Task.Run(() => DiagnosticReport.Export(file, report, m_Paths.Root, m_Paths.Logs));

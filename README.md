@@ -1,8 +1,9 @@
 # D.M.TVR Launcher
 
-The official Windows launcher for **D.M.TVR** by m3ll0w. It installs the game from GitHub Releases, keeps it up to
-date, verifies and repairs it, and keeps itself up to date. Free to run, no administrator rights, no accounts needed
-for the public channel.
+The official Windows launcher for **D.M.TVR** by m3ll0w. It installs the latest build from the game's GitHub
+releases, checks for game and launcher updates every time it opens, verifies and repairs the game, and keeps itself up
+to date. Free to run, no administrator rights. The game's builds are private for now: sign in with a GitHub account
+that has access.
 
 ![Launcher](docs/screenshots/main.png)
 
@@ -19,7 +20,10 @@ the first time (More info, Run anyway); see [why](docs/SECURITY_AND_SIGNING.md).
   version is kept so **Roll back** can put it back. Optional automatic downloads and a download speed limit.
 - **Verify files / Repair** re-downloads only damaged or missing files; a hand-unzipped build can be adopted.
 - **Play** in VR or flat screen, with extra launch arguments; knows when the game is running.
-- **Channels**: Stable (default, public) and Playtest (friends only, opt-in, GitHub sign-in).
+- **Source**: the newest release of the game repository (signed launcher files attached to each build's release),
+  with GitHub sign-in because those builds are private. More channels can be added in `launcher.config.json`.
+- **Updates an old, hand-located game folder** to the latest build, downloading only the files that differ.
+- **Controller / Steam Deck**: full gamepad navigation, bundled fonts, drawn icons, software rendering under Proton.
 - **Self-update** from this repo's signed releases, and a **per-user installer** (Start menu, Apps list, uninstall).
 - **Diagnostics**: logs, and a diagnostics zip you save yourself. Nothing is ever sent anywhere.
 - Player files (saves, logs, anything you add to the game folder) are never touched.

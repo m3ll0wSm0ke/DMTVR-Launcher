@@ -10,6 +10,12 @@ public static class ReleaseAssets
     public const string ManifestSignature = "dmtvr-manifest.json.sig";
     /// <summary>Windows game packages: win64-pack-000.zip, win64-pack-001.zip, ...</summary>
     public const string WindowsPackPrefix = "win64-pack-";
+    /// <summary>
+    /// dmtvr-version-0.9.0.txt: the version of a release whose tag is a build name (the game repo tags builds like
+    /// "open-neighbourhood"). It must equal the signed manifest's version, so it can't be used to fake one.
+    /// </summary>
+    public const string VersionMarkerPrefix = "dmtvr-version-";
+    public const string VersionMarkerSuffix = ".txt";
 }
 
 /// <summary>A release the launcher can offer, already validated.</summary>

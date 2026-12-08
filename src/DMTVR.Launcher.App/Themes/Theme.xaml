@@ -33,15 +33,45 @@
     <SolidColorBrush x:Key="Warn" Color="{StaticResource WarnColor}"/>
     <SolidColorBrush x:Key="Danger" Color="{StaticResource DangerColor}"/>
 
-    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="DisplayFont">Bahnschrift SemiCondensed, Bahnschrift, Segoe UI</FontFamily>
-    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- Fonts ship inside the launcher (SIL Open Font License, Fonts/OFL-*.txt): Wine / Proton (Steam Deck) has no Segoe UI
+         or Bahnschrift, and icons are drawn shapes, not an icon font, so everything looks the same on every system. -->
+    <FontFamily x:Key="UiFont">pack://application:,,,/Fonts/#Selawik</FontFamily>
+    <!-- WPF resolves every weight of this family to Regular when given the folder, so each weight names its file. -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/Fonts/BarlowSemiCondensed-Bold.ttf#Barlow Semi Condensed</FontFamily>
+    <FontFamily x:Key="DisplayFontSemi">pack://application:,,,/Fonts/BarlowSemiCondensed-SemiBold.ttf#Barlow Semi Condensed SemiBold</FontFamily>
+
+    <!-- Icons (stroked paths; 16 x 16 for buttons, 12 x 12 for the window caption) -->
+    <Geometry x:Key="IcoGear">M8.00,2.60 L9.37,1.13 L10.68,1.53 L11.00,3.51 L11.82,4.18 L13.82,4.11 L14.47,5.32 L13.30,6.95 L13.40,8.00 L14.87,9.37 L14.47,10.68 L12.49,11.00 L11.82,11.82 L11.89,13.82 L10.68,14.47 L9.05,13.30 L8.00,13.40 L6.63,14.87 L5.32,14.47 L5.00,12.49 L4.18,11.82 L2.18,11.89 L1.53,10.68 L2.70,9.05 L2.60,8.00 L1.13,6.63 L1.53,5.32 L3.51,5.00 L4.18,4.18 L4.11,2.18 L5.32,1.53 L6.95,2.70 Z M10.3,8 A2.3,2.3 0 1 1 10.3,7.99 Z</Geometry>
+    <Geometry x:Key="IcoRefresh">M13,8 A5,5 0 1 1 11.6,4.4 M12.2,1.6 L12.2,4.9 L8.9,4.9</Geometry>
+    <Geometry x:Key="IcoClose">M4,4 L12,12 M12,4 L4,12</Geometry>
+    <Geometry x:Key="IcoPlus">M8,3 L8,13 M3,8 L13,8</Geometry>
+    <Geometry x:Key="IcoMinus">M3,8 L13,8</Geometry>
+    <Geometry x:Key="CapMinimize">M1,6.5 L11,6.5</Geometry>
+    <Geometry x:Key="CapMaximize">M1.5,1.5 L10.5,1.5 L10.5,10.5 L1.5,10.5 Z</Geometry>
+    <Geometry x:Key="CapRestore">M3.5,1.5 L10.5,1.5 L10.5,8.5 M1.5,3.5 L8.5,3.5 L8.5,10.5 L1.5,10.5 Z</Geometry>
+    <Geometry x:Key="CapClose">M1.5,1.5 L10.5,10.5 M10.5,1.5 L1.5,10.5</Geometry>
+    <Style x:Key="Icon" TargetType="Path">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Stretch" Value="None"/>
+        <Setter Property="StrokeThickness" Value="1.4"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
+    </Style>
+    <Style x:Key="CaptionIcon" TargetType="Path" BasedOn="{StaticResource Icon}">
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="Height" Value="12"/>
+        <Setter Property="StrokeThickness" Value="1"/>
+    </Style>
 
     <Duration x:Key="Fast">0:0:0.12</Duration>
 
     <!-- Typography -->
     <Style x:Key="Eyebrow" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFontSemi}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextFaint}"/>
@@ -172,13 +202,12 @@
         </Setter>
     </Style>
 
-    <!-- Square icon button (Segoe Fluent Icons glyph or a Path as content) -->
+    <!-- Square icon button (a drawn Path icon) -->
     <Style x:Key="IconButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Width" Value="36"/>
         <Setter Property="Height" Value="36"/>
-        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
         <Setter Property="FontSize" Value="15"/>
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
         <Setter Property="Template">
@@ -205,7 +234,6 @@
     <Style x:Key="CaptionButton" TargetType="Button">
         <Setter Property="Width" Value="46"/>
         <Setter Property="Height" Value="44"/>
-        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
         <Setter Property="FontSize" Value="10"/>
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
         <Setter Property="Focusable" Value="False"/>
@@ -271,7 +299,7 @@
     <Style x:Key="Segment" TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFontSemi}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
@@ -392,7 +420,7 @@
 
     <!-- Text input -->
     <Style x:Key="Input" TargetType="TextBox">
-        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>

@@ -63,12 +63,12 @@
                     <Path Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           Data="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59 0.4 0.07 0.55-0.17 0.55-0.38 0-0.19-0.01-0.82-0.01-1.49-2.01 0.37-2.53-0.49-2.69-0.94-0.09-0.23-0.48-0.94-0.82-1.13-0.28-0.15-0.68-0.52-0.01-0.53 0.63-0.01 1.08 0.58 1.23 0.82 0.72 1.21 1.87 0.87 2.33 0.66 0.07-0.52 0.28-0.87 0.51-1.07-1.78-0.2-3.64-0.89-3.64-3.95 0-0.87 0.31-1.59 0.82-2.15-0.08-0.2-0.36-1.02 0.08-2.12 0 0 0.67-0.21 2.2 0.82 0.64-0.18 1.32-0.27 2-0.27 0.68 0 1.36 0.09 2 0.27 1.53-1.04 2.2-0.82 2.2-0.82 0.44 1.1 0.16 1.92 0.08 2.12 0.51 0.56 0.82 1.27 0.82 2.15 0 3.07-1.87 3.75-3.65 3.95 0.29 0.25 0.54 0.73 0.54 1.48 0 1.07-0.01 1.93-0.01 2.2 0 0.21 0.15 0.46 0.55 0.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
                 </Button>
-                <Button Style="{StaticResource IconButton}" Content="&#xE713;" Command="{Binding OpenSettingsCommand}" ToolTip="Settings"
-                        WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,10,0" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource IconButton}" Command="{Binding OpenSettingsCommand}" ToolTip="Settings"
+                        WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,10,0" VerticalAlignment="Center"><Path Style="{StaticResource Icon}" Data="{StaticResource IcoGear}"/></Button>
                 <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="0,0,4,0"/>
-                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimise"/>
-                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Maximise"/>
-                <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Close"/>
+                <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimise"><Path Style="{StaticResource CaptionIcon}" Data="{StaticResource CapMinimize}"/></Button>
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Click="Maximize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Maximise"><Path x:Name="MaxIcon" Style="{StaticResource CaptionIcon}" Data="{StaticResource CapMaximize}"/></Button>
+                <Button Style="{StaticResource CloseCaptionButton}" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Close"><Path Style="{StaticResource CaptionIcon}" Data="{StaticResource CapClose}"/></Button>
             </StackPanel>
         </Grid>
 
@@ -85,7 +85,7 @@
                 <TextBlock Text="{Binding Description}" Style="{StaticResource Body}" FontSize="15" LineHeight="24" Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Left" Foreground="#C9CED6"/>
 
                 <StackPanel Orientation="Horizontal" Margin="0,30,0,0">
-                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryEnabled}"/>
+                    <Button x:Name="PrimaryButton" Style="{StaticResource PrimaryButton}" Content="{Binding PrimaryLabel}" Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryEnabled}"/>
                     <Border Margin="12,0,0,0" Height="56" CornerRadius="4" Background="#CC121419" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="4">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Style="{StaticResource Segment}" Content="VR" GroupName="Mode" IsChecked="{Binding IsVrMode}" ToolTip="Play in your headset (Quest Link / SteamVR)"/>
@@ -142,7 +142,7 @@
                         <TextBlock Text="LATEST RELEASE" Style="{StaticResource Eyebrow}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <TextBlock Text="{Binding LastCheckedText}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <Button Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="13" Content="&#xE72C;" Command="{Binding CheckForUpdatesCommand}" ToolTip="Check for updates">
+                            <Button Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="13" Command="{Binding CheckForUpdatesCommand}" ToolTip="Check for updates"><Path Style="{StaticResource Icon}" Data="{StaticResource IcoRefresh}"/>
                                 <Button.RenderTransformOrigin>0.5,0.5</Button.RenderTransformOrigin>
                             </Button>
                         </StackPanel>
@@ -175,7 +175,8 @@
                         </ScrollViewer>
                         <Button Style="{StaticResource LinkButton}" Content="View on GitHub" Command="{Binding OpenReleasePageCommand}" Margin="0,8,0,0" Foreground="{StaticResource Accent}" HorizontalAlignment="Left"/>
                     </StackPanel>
-                    <TextBlock Grid.Row="2" Text="{Binding ReleaseMessage}" TextWrapping="Wrap" FontSize="13" Margin="0,8,8,0">
+                    <StackPanel Grid.Row="2">
+                    <TextBlock Text="{Binding ReleaseMessage}" TextWrapping="Wrap" FontSize="13" Margin="0,8,8,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
@@ -186,6 +187,9 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <Button Style="{StaticResource SecondaryButton}" Content="Sign in with GitHub" HorizontalAlignment="Left"
+                            Margin="0,10,0,0" Command="{Binding SignInFromCardCommand}" Visibility="{Binding NeedsSignIn, Converter={StaticResource Vis}}"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -236,7 +240,7 @@
         </Border>
 
         <!-- ============ INSTALL THE LAUNCHER (first run from a download) ============ -->
-        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding ShowInstallOffer, Converter={StaticResource Vis}}">
+        <Grid x:Name="InstallOfferLayer" Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding ShowInstallOffer, Converter={StaticResource Vis}}">
             <Rectangle Fill="#B3000000"/>
             <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8" Background="{StaticResource Bg1}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="36,30">
@@ -258,7 +262,7 @@
         </Grid>
 
         <!-- ============ INSTALL PANEL ============ -->
-        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsInstallPanelOpen, Converter={StaticResource Vis}}">
+        <Grid x:Name="InstallPanelLayer" Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsInstallPanelOpen, Converter={StaticResource Vis}}">
             <Rectangle Fill="#B3000000"/>
             <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8" Background="{StaticResource Bg1}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="36,30">
@@ -302,7 +306,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid>
                         <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="28"/>
-                        <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12" HorizontalAlignment="Right" Command="{Binding CloseSettingsCommand}" ToolTip="Close settings"/>
+                        <Button Style="{StaticResource IconButton}" FontSize="12" HorizontalAlignment="Right" Command="{Binding CloseSettingsCommand}" ToolTip="Close settings"><Path Style="{StaticResource Icon}" Data="{StaticResource IcoClose}"/></Button>
                     </Grid>
                     <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" Margin="0,24,-16,12" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,16,8">
@@ -359,20 +363,24 @@
 
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,26"/>
                             <TextBlock Text="UPDATES" Style="{StaticResource SectionTitle}"/>
-                            <CheckBox Style="{StaticResource Switch}" Content="Check for updates when the launcher opens" IsChecked="{Binding AutoCheck}"/>
-                            <CheckBox Style="{StaticResource Switch}" Margin="0,14,0,0" Content="Download updates automatically" IsChecked="{Binding AutoDownload}"/>
+                            <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,0,60,12" Text="The launcher checks for a new game build and a new launcher every time it opens."/>
+                            <CheckBox Style="{StaticResource Switch}" Content="Download updates automatically" IsChecked="{Binding AutoDownload}"/>
                             <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,4,60,0" Text="Only while the game is closed. Updates are installed in one checked step; the previous version is kept."/>
                             <TextBlock Text="Download speed" Style="{StaticResource Label}" Margin="0,18,0,6"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Content="&#xE738;" Command="{Binding SlowerDownloadsCommand}" ToolTip="Slower (leave bandwidth for other things)"/>
+                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Command="{Binding SlowerDownloadsCommand}" ToolTip="Slower (leave bandwidth for other things)"><Path Style="{StaticResource Icon}" Data="{StaticResource IcoMinus}"/></Button>
                                 <Border Width="110" Height="34" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="6,0">
                                     <TextBlock Text="{Binding DownloadLimitText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"/>
                                 </Border>
-                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Content="&#xE710;" Command="{Binding FasterDownloadsCommand}" ToolTip="Faster"/>
+                                <Button Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="12" Command="{Binding FasterDownloadsCommand}" ToolTip="Faster"><Path Style="{StaticResource Icon}" Data="{StaticResource IcoPlus}"/></Button>
                             </StackPanel>
                             <StackPanel Visibility="{Binding CanUsePrivateChannels, Converter={StaticResource Vis}}" Margin="0,18,0,0">
-                                <TextBlock Text="Release channel" Style="{StaticResource Label}" Margin="0,0,0,6"/>
-                                <Border Height="40" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="3" HorizontalAlignment="Left">
+                                <TextBlock Text="Release channel" Style="{StaticResource Label}" Margin="0,0,0,6" Visibility="{Binding HasChannelChoice, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="GitHub account (D.M.TVR's builds are private)" Style="{StaticResource Label}" Margin="0,0,0,0">
+                                    <TextBlock.Visibility><Binding Path="HasChannelChoice" Converter="{StaticResource NotVis}"/></TextBlock.Visibility>
+                                </TextBlock>
+                                <Border Height="40" CornerRadius="4" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="3" HorizontalAlignment="Left"
+                                        Visibility="{Binding HasChannelChoice, Converter={StaticResource Vis}}">
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton Style="{StaticResource Segment}" Content="STABLE" GroupName="Channel" IsChecked="{Binding IsStableChannel}"/>
                                         <RadioButton Style="{StaticResource Segment}" Content="PLAYTEST" GroupName="Channel" IsChecked="{Binding IsPlaytestChannel}" ToolTip="Friends-only builds: needs a GitHub account the owner has invited"/>
@@ -385,7 +393,7 @@
                                     <Button Style="{StaticResource SecondaryButton}" Content="Sign out" Command="{Binding SignOutCommand}" Visibility="{Binding IsSignedIn, Converter={StaticResource Vis}}"/>
                                     <Button Style="{StaticResource SecondaryButton}" Content="Cancel" Margin="8,0,0,0" Command="{Binding CancelSignInCommand}" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding SignInCode}" FontFamily="Cascadia Mono, Consolas" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Accent}" Margin="0,12,0,0" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="{Binding SignInCode}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Accent}" Margin="0,12,0,0" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>
                                 <TextBlock Text="{Binding SignInMessage}" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,18,0,0">

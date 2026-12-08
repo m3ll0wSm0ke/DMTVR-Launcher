@@ -12,7 +12,10 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Start-up speed (owner 2026-12-09: ~1 min to open on the Steam Deck): no decompression of the whole exe on every
+         start, and the code is precompiled (ReadyToRun) instead of compiled on the fly. A bigger download, a faster start. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
@@ -26,5 +29,8 @@
     <Resource Include="Assets\hero.jpg" />
     <Resource Include="Assets\logo-mark.png" />
     <Resource Include="Assets\dmtvr.ico" />
+    <!-- Bundled fonts (SIL OFL 1.1; licences beside them): Selawik (Microsoft) and Barlow Semi Condensed. -->
+    <Resource Include="Fonts\*.ttf" />
+    <None Include="Fonts\OFL-*.txt" CopyToOutputDirectory="Never" />
   </ItemGroup>
 </Project>

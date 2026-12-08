@@ -19,8 +19,10 @@ public class ConfigTests
         using var f = File.OpenRead(ShippedConfig());
         var c = LauncherConfig.Load(f);
         Assert.Equal("DMTVR.exe", c.GameExecutable);
-        Assert.Equal("DMTVR-Releases", c.Channels["stable"].Repo);
-        Assert.True(c.Channels["playtest"].RequiresSignIn);
+        // Owner 2026-12-09: always the latest release of the (private) game repo.
+        Assert.Equal("DMTVRPROJECT", c.Channels["stable"].Repo);
+        Assert.True(c.Channels["stable"].RequiresSignIn);
+        Assert.Single(c.Channels);
         Assert.Null(c.Links.Discord);   // owner has not given one yet
         Assert.Null(c.Links.Website);
         Assert.True(c.CanSignIn);       // the owner's "D.M.TVR Launcher" GitHub App

@@ -96,7 +96,7 @@ public sealed partial class MainViewModel : ObservableObject
         m_GameRunning = m_Install.ExecutablePath is not null && GameLauncher.IsRunning(m_Install.ExecutablePath);
         if (wasRunning && !m_GameRunning) { m_Log.Info("Game closed."); Say(null); }
 
-        bool updateAvailable = UpdateAvailable;
+        bool updateAvailable = UpdateAvailable || HandBuildUpdate;
         m_Action = PrimaryActionResolver.Resolve(new LauncherSnapshot(m_Install.Status, m_GameRunning,
             Busy: IsInstalling, UpdateAvailable: updateAvailable, DownloadPaused: ResumableJob is not null,
             CanInstall: CanInstallLatest, CanUpdate: updateAvailable, CanRepair: CanRepairNow, NeedsRepair: NeedsRepair));
@@ -166,7 +166,10 @@ public sealed partial class MainViewModel : ObservableObject
             case PrimaryAction.Play: Play(); break;
             case PrimaryAction.LocateGame: LocateGame(); break;
             case PrimaryAction.Install: _ = OpenInstallAsync(); break;
-            case PrimaryAction.DownloadUpdate: _ = StartUpdateAsync(); break;
+            case PrimaryAction.DownloadUpdate:
+                if (m_Install.Status == InstallStatus.Unmanaged) _ = VerifyAndRepairAsync(repair: true);
+                else _ = StartUpdateAsync();
+                break;
             case PrimaryAction.ResumeDownload: _ = ResumeAsync(); break;
             case PrimaryAction.Repair: _ = VerifyAndRepairAsync(repair: true); break;
         }

@@ -51,6 +51,10 @@ public sealed partial class MainViewModel
     bool UpdateAvailable => m_Install.Status == InstallStatus.Installed && m_Install.Version is { } mine
                             && Latest is { HasWindowsBuild: true } l && l.Version > mine && m_Installer is not null && !IsInstalling;
 
+    /// <summary>A build the player located by hand, and an installable release to bring it to (owner 2026-12-09).</summary>
+    bool HandBuildUpdate => m_Install.Status == InstallStatus.Unmanaged && Latest is { HasWindowsBuild: true }
+                            && m_Installer is not null && !IsInstalling;
+
     /// <summary>The paused install or update, if it is still for the newest release (otherwise starting fresh is right).</summary>
     PendingJob? ResumableJob
     {
@@ -106,10 +110,10 @@ public sealed partial class MainViewModel
             m_RollbackKey = key;
             RollbackVersion = key is null || m_Installer is null ? null : m_Installer.RollbackVersion(m_Install.Directory!);
         }
-        CanPlayAnyway = !m_GameRunning && !IsInstalling && m_Install.Status is InstallStatus.Installed
+        CanPlayAnyway = !m_GameRunning && !IsInstalling && m_Install.Status is InstallStatus.Installed or InstallStatus.Unmanaged
                         && m_Action is PrimaryAction.DownloadUpdate or PrimaryAction.ResumeDownload or PrimaryAction.Repair;
         CanVerify = m_Installer is not null && !IsInstalling && !m_GameRunning && m_Install.Status != InstallStatus.NotInstalled;
-        PlayAnywayText = CanPlayAnyway ? $"Play v{m_Install.Record!.Version} without updating" : "";
+        PlayAnywayText = !CanPlayAnyway ? "" : m_Install.Record is { } rec ? $"Play v{rec.Version} without updating" : "Play this build without updating";
     }
 
     // ---- fresh install ------------------------------------------------------------------------

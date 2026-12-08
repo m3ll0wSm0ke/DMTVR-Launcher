@@ -149,3 +149,14 @@ renamed (not overwritten), so the launcher stages the verified new exe beside it
 `.old`, renames `.new` into place and starts it with `--updated-from <old version>`. If the new one can't start, the
 old one is put back. Leftovers are removed on the next start. In a folder the launcher can't write to, it never asks
 for administrator rights; it links to the release page instead.
+
+
+## Source of the game: the game repo's latest release (2026-12-09, launcher 1.0.2)
+
+The owner asked for the launcher to always use the latest release of `m3ll0wSm0ke/DMTVRPROJECT` and to check for game and launcher updates on every start.
+
+- `launcher.config.json` has one channel, `stable` = `m3ll0wSm0ke/DMTVRPROJECT`, `requiresSignIn: true` (the repo is private; players sign in with GitHub, and the "D.M.TVR Launcher" GitHub App must be installed on that repo). There is no channel picker while only one channel exists.
+- That repo tags releases by build name (`open-neighbourhood`), not by version. A release is installable when it carries the signed manifest, the packs and exactly one `dmtvr-version-X.Y.Z.txt`. The version comes from that file name and must equal the signed manifest's version (`ReleasePackageLoader` refuses a mismatch), so the marker can't be used to fake a version. A SemVer tag still wins over a marker.
+- Every start runs a forced check (game releases, then the launcher's own releases); ETags keep an unchanged check cheap. The "Check for updates when the launcher opens" switch was removed.
+- A hand-added (Unmanaged) folder plus an installable release shows DOWNLOAD UPDATE: it runs verify-and-repair against the latest manifest, replacing only the differing files, and then the folder is managed (with auto-download on, this happens by itself).
+- Publishing: after the normal game release exists (zip + APK), run `tools/attach_to_game_release.sh --build "<Builds/name>" --tag <tag>`; it signs, packs and uploads the launcher files to that release and records the version in `tools/game-version.txt` (commit it).

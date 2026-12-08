@@ -18,10 +18,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Proton / Wine (Steam Deck): WPF's GPU path can leave the window black there; software rendering always draws.
+        if (Core.Setup.SetupLocations.IsWine() || Environment.GetEnvironmentVariable("DMTVR_SOFTWARE_RENDER") == "1")
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         var paths = AppPaths.FromEnvironment();
         paths.EnsureCreated();
         m_Log = new FileLog(paths.Logs);
-        m_Log.Info($"Launcher starting ({string.Join(' ', e.Args)})");
+        m_Log.Info($"Launcher starting ({string.Join(' ', e.Args)}){(Core.Setup.SetupLocations.IsWine() ? " under Wine/Proton, software rendering" : "")}");
         DispatcherUnhandledException += (_, ex) =>
         {
             m_Log.Error("Unhandled UI error.", ex.Exception);
@@ -135,6 +138,59 @@ public partial class App : Application
                 Shutdown();
             };
         }
+        // --demo-pad <shot-prefix>: drives the window with scripted pad presses (the same code path as a real pad).
+        int demoPad = Array.IndexOf(e.Args, "--demo-pad");
+        if (demoPad >= 0 && demoPad + 1 < e.Args.Length)
+        {
+            var prefix = e.Args[demoPad + 1];
+            (ushort, short, short, short)? state = null;
+            window.Pad.FakePad = () => state;
+            async Task Press(ushort b) { state = (b, 0, 0, 0); await Task.Delay(80); state = (0, 0, 0, 0); await Task.Delay(250); }
+            window.ContentRendered += async (_, _) =>
+            {
+                for (int i = 0; i < 100 && vm.IsChecking; i++) await Task.Delay(100);
+                state = (0, 0, 0, 0);
+                await Task.Delay(300);
+                await Press(0x0002);                         // D-pad down: the ring appears on PLAY
+                Snapshot(window, prefix + "_1_ring_on_play.png");
+                await Press(0x0008);                         // right: the VR / flat switch
+                await Press(0x0008);
+                Snapshot(window, prefix + "_2_right.png");
+                await Press(0x0010);                         // Start: Settings opens, focus inside it
+                await Task.Delay(500);
+                await Press(0x0002); await Press(0x0002); await Press(0x0002);
+                Snapshot(window, prefix + "_3_settings_nav.png");
+                state = (0, 0, 0, -30000); await Task.Delay(500); state = (0, 0, 0, 0);   // right stick: scroll
+                await Task.Delay(200);
+                Snapshot(window, prefix + "_4_scrolled.png");
+                await Press(0x2000);                         // B: back to the main screen
+                await Task.Delay(400);
+                Snapshot(window, prefix + "_5_back.png");
+                Shutdown();
+            };
+        }
+
+        // --demo-handupdate <shot-prefix>: the owner's case: an old build located by hand gets the latest from GitHub with one press.
+        int demoHand = Array.IndexOf(e.Args, "--demo-handupdate");
+        if (demoHand >= 0 && demoHand + 1 < e.Args.Length)
+        {
+            var prefix = e.Args[demoHand + 1];
+            window.ContentRendered += async (_, _) =>
+            {
+                for (int i = 0; i < 200 && (vm.IsChecking || vm.PrimaryLabel != "DOWNLOAD UPDATE"); i++) await Task.Delay(100);
+                await Task.Delay(400);
+                Snapshot(window, prefix + "_1_old_build.png");
+                vm.PrimaryCommand.Execute(null);
+                for (int i = 0; i < 100 && !vm.IsInstalling; i++) await Task.Delay(20);
+                for (int i = 0; i < 6000 && vm.IsInstalling && vm.ProgressFraction < 0.5; i++) await Task.Delay(20);
+                Snapshot(window, prefix + "_2_updating.png");
+                for (int i = 0; i < 12000 && vm.IsInstalling; i++) await Task.Delay(100);
+                await Task.Delay(600);
+                Snapshot(window, prefix + "_3_updated.png");
+                Shutdown();
+            };
+        }
+
         // --demo-verify <shot-prefix>: verify a hand-added build, then repair (and adopt) it, screenshotting each stage.
         int demoVer = Array.IndexOf(e.Args, "--demo-verify");
         if (demoVer >= 0 && demoVer + 1 < e.Args.Length)
@@ -164,12 +220,20 @@ public partial class App : Application
             };
         }
 #endif
+        var log = m_Log;
+        window.ContentRendered += (_, _) =>
+        {
+            // Start-up time as the player sees it (process start to first drawn frame): for slow-start reports.
+            var since = DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime;
+            log.Info($"Window shown {since.TotalSeconds:0.0} s after start.");
+        };
         window.Show();
     }
 
     static void Snapshot(Window w, string file)
     {
-        var root = (FrameworkElement)w.Content;
+        // The window's own visual root (includes the adorner layer, e.g. the controller focus ring).
+        var root = VisualTreeHelper.GetChildrenCount(w) > 0 && VisualTreeHelper.GetChild(w, 0) is FrameworkElement t ? t : (FrameworkElement)w.Content;
         var dpi = VisualTreeHelper.GetDpi(w);
         var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY),
                                          dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);

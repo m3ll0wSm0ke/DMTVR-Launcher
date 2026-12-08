@@ -81,7 +81,9 @@ public sealed partial class MainViewModel
             {
                 package ??= await LoadLatestAsync(release);
                 await m_Installer.RepairAsync(package, dir, bad, progress, ct, Running);
-                Say($"Repaired {bad.Count} {(bad.Count == 1 ? "file" : "files")}. Every file checks out now.", StatusTone.Good);
+                Say(adopting
+                    ? $"Updated this build to v{manifest.Version}: {bad.Count} {(bad.Count == 1 ? "file" : "files")} replaced. The launcher keeps it up to date from now on."
+                    : $"Repaired {bad.Count} {(bad.Count == 1 ? "file" : "files")}. Every file checks out now.", StatusTone.Good);
             }
             else if (Latest is { HasWindowsBuild: true } latest && latest.Version > manifest.SemVer)
             {

@@ -33,11 +33,10 @@ public sealed partial class MainViewModel
     [ObservableProperty] string signInMessage = "";
 
     public bool CanUsePrivateChannels => m_Config.CanSignIn;
-    public bool AutoCheck
-    {
-        get => m_Settings.AutoCheckForUpdates;
-        set { if (m_Settings.AutoCheckForUpdates == value) return; m_Settings.AutoCheckForUpdates = value; Save(); OnPropertyChanged(); }
-    }
+    /// <summary>More than one channel to pick from (today the game has one: the game repo's releases).</summary>
+    public bool HasChannelChoice => m_Config.Channels.Count > 1;
+    /// <summary>The game's releases are private and the player isn't signed in yet.</summary>
+    [ObservableProperty] bool needsSignIn;
     public bool IsStableChannel { get => Channel == "stable"; set { if (value) SetChannel("stable"); } }
     public bool IsPlaytestChannel { get => Channel == "playtest"; set { if (value) SetChannel("playtest"); } }
     public string ChannelLabel => Channel == "stable" ? "Stable" : "Playtest";
@@ -51,8 +50,8 @@ public sealed partial class MainViewModel
         m_Releases = releases; m_Tokens = tokens; m_Http = http;
         m_Token ??= m_Config.CanSignIn ? tokens.Load() : null;
         IsSignedIn = m_Token is not null;
-        if (m_Settings.AutoCheckForUpdates) _ = CheckAsync(force: false);
-        else { LatestVersionText = "Not checked"; ReleaseMessage = "Automatic update checks are off. Use Check for updates."; }
+        // Owner 2026-12-09: every launch checks GitHub for a new game build and a new launcher (ETag: cheap when nothing changed).
+        _ = CheckAsync(force: true);
     }
 
     void SetChannel(string channel)
@@ -80,7 +79,8 @@ public sealed partial class MainViewModel
             if (repo.RequiresSignIn)
             {
                 token = await ValidTokenAsync();
-                if (token is null) { ShowRelease(null, "Sign in with GitHub (Settings) to see friends-only playtest builds.", false); return; }
+                NeedsSignIn = token is null;
+                if (token is null) { ShowRelease(null, "D.M.TVR's builds are private on GitHub. Sign in with a GitHub account that has access to download them.", false); return; }
             }
             var check = await m_Releases.CheckAsync(channel, repo, includePreReleases: channel != "stable", token, force, CancellationToken.None);
             if (check.Problem == FetchOutcome.Unauthorized) SignOut();
@@ -109,8 +109,8 @@ public sealed partial class MainViewModel
         ReleaseNotesLines.Clear();
         if (r is null) { LatestVersionText = isError ? "Unknown" : "None yet"; ReleaseTitle = ""; ReleaseDate = ""; return; }
         LatestVersionText = "v" + r.Version;
-        ReleaseTitle = r.Title.Equals(r.Tag, StringComparison.OrdinalIgnoreCase) || r.Title == r.Version.ToString()
-            ? $"Version {r.Version}" : $"{r.Title}";
+        // A version-number title reads "Version X"; a build name (the game repo's tags) is shown as it is.
+        ReleaseTitle = r.Title.TrimStart('v', 'V') == r.Version.ToString() ? $"Version {r.Version}" : r.Title;
         ReleaseDate = (r.Published?.ToLocalTime().ToString("MMMM d, yyyy") ?? "") + (r.IsPreRelease ? "  ·  PLAYTEST" : "") + $"  ·  v{r.Version}";
         foreach (var line in ReleaseNotes.Parse(r.Notes, maxLines: 80)) ReleaseNotesLines.Add(line);
         if (ReleaseNotesLines.Count == 0) ReleaseNotesLines.Add(new NoteLine(NoteKind.Paragraph, "No release notes."));
@@ -127,7 +127,9 @@ public sealed partial class MainViewModel
                 ? ($"Version {latest.Version} is available (you have {mine}).", StatusTone.Warn)
                 : ("Ready to play. You have the latest version.", StatusTone.Good);
         if (m_Install.Status == InstallStatus.Unmanaged)
-            return ($"Ready to play. Latest release is v{latest.Version}; this hand-added build isn't verified yet.", StatusTone.Good);
+            return latest.HasWindowsBuild
+                ? ($"This build was added by hand. Update checks every file against v{latest.Version} and downloads only what's different.", StatusTone.Warn)
+                : ($"Ready to play. Latest release is v{latest.Version}; this hand-added build isn't verified yet.", StatusTone.Good);
         return null;
     }
 
@@ -189,6 +191,13 @@ public sealed partial class MainViewModel
             m_Log.Warn($"Sign-in failed: {e.Message}");
         }
         finally { IsSigningIn = false; SignInCode = ""; m_SignInCts?.Dispose(); m_SignInCts = null; }
+    }
+
+    [RelayCommand]
+    async Task SignInFromCard()
+    {
+        OpenSettings();
+        await SignIn();
     }
 
     [RelayCommand] void CancelSignIn() => m_SignInCts?.Cancel();
