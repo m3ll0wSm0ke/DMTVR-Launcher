@@ -26,6 +26,8 @@ public sealed class LauncherSettings
     public bool AutoDownloadUpdates { get; set; }
     /// <summary>Download speed limit in MB/s; 0 = no limit.</summary>
     public int DownloadLimitMBps { get; set; }
+    /// <summary>The player chose to keep running the launcher from where it is instead of installing it.</summary>
+    public bool KeepLauncherPortable { get; set; }
 
     public static readonly int[] DownloadLimits = { 0, 1, 2, 5, 10, 25, 50, 100 };
 

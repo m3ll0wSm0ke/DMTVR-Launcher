@@ -235,6 +235,28 @@
             </Grid>
         </Border>
 
+        <!-- ============ INSTALL THE LAUNCHER (first run from a download) ============ -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding ShowInstallOffer, Converter={StaticResource Vis}}">
+            <Rectangle Fill="#B3000000"/>
+            <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8" Background="{StaticResource Bg1}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="36,30">
+                <StackPanel>
+                    <TextBlock Text="Install the launcher?" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="26"/>
+                    <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,12,0,0" FontSize="14"
+                               Text="Puts the launcher in your user folder with a Start menu entry, so it can keep itself up to date. It shows up in Windows' installed apps, where you can remove it. No administrator rights are needed."/>
+                    <TextBlock Text="Install location" Style="{StaticResource Label}" Margin="0,20,0,6"/>
+                    <Border Background="{StaticResource Bg0}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Height="36" Padding="10,0">
+                        <TextBlock Text="{Binding LauncherInstallFolder}" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding LauncherInstallFolder}"/>
+                    </Border>
+                    <CheckBox Style="{StaticResource Switch}" Margin="0,18,0,0" Content="Add a Desktop shortcut" IsChecked="{Binding DesktopShortcut}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Height="48" MinWidth="180" FontSize="17" Content="INSTALL" Command="{Binding InstallLauncherCommand}"/>
+                        <Button Style="{StaticResource SecondaryButton}" Height="48" Content="Just run it from here" Margin="10,0,0,0" Command="{Binding KeepPortableCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <!-- ============ INSTALL PANEL ============ -->
         <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding IsInstallPanelOpen, Converter={StaticResource Vis}}">
             <Rectangle Fill="#B3000000"/>
@@ -394,6 +416,22 @@
                                 </Button>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0" Text="Resetting clears the launcher's settings only. Game files and saves are never touched."/>
+                            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsLauncherInstalled, Converter={StaticResource Vis}}">
+                                <Button HorizontalAlignment="Left" Command="{Binding UninstallLauncherCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                            <Setter Property="Content" Value="Uninstall launcher"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UninstallArmed}" Value="True">
+                                                    <Setter Property="Content" Value="Click again to uninstall"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Danger}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0" Text="Removes the launcher and its shortcuts. The game and your saves stay where they are."/>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                     <TextBlock Grid.Row="2" Style="{StaticResource Label}"><Run Text="D.M.TVR Launcher "/><Run Text="{Binding LauncherVersion, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Copyright, Mode=OneWay}"/></TextBlock>

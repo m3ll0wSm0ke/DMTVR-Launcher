@@ -29,6 +29,17 @@ public partial class App : Application
             ex.Handled = true;
         };
 
+        var setup = new Core.Setup.LauncherSetup(Core.Setup.SetupLocations.ForCurrentUser(), new WindowsSetupSystem(), m_Log);
+        // --uninstall: from Windows' installed apps list.
+        if (e.Args.Contains("--uninstall"))
+        {
+            var answer = MessageBox.Show("Uninstall the D.M.TVR Launcher?\n\nThe game, your saves and the launcher's settings are not removed.",
+                                         "D.M.TVR Launcher", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.OK) setup.Uninstall();
+            Shutdown();
+            return;
+        }
+
         LauncherConfig config;
         using (var s = typeof(App).Assembly.GetManifestResourceStream("launcher.config.json")
                        ?? throw new InvalidOperationException("launcher.config.json is missing from the build."))
@@ -55,6 +66,9 @@ public partial class App : Application
         vm.AttachInstaller(new Core.Install.GameInstaller(gameDownloader, m_Log, config.ManifestKeys, config.GameId),
                            new Core.Install.ReleasePackageLoader(http, config.ManifestKeys, config.GameId),
                            new Core.Install.PendingJobStore(Path.Combine(paths.Root, "pending-job.json")));
+        // The offer to install isn't shown in review screenshots / debug runs from the build folder.
+        bool reviewRun = e.Args.Contains("--screenshot") || e.Args.Any(a => a.StartsWith("--demo-"));
+        vm.AttachSetup(setup, reviewRun && !e.Args.Contains("--show-install-offer") ? null : Environment.ProcessPath);
         var window = new MainWindow(vm);
         MainWindow = window;
 
