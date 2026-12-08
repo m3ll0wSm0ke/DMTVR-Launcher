@@ -13,9 +13,13 @@ public sealed record ReleaseCheck(
     CheckSource Source,
     DateTimeOffset? CheckedUtc,
     FetchOutcome? Problem = null,
-    string ProblemMessage = "")
+    string ProblemMessage = "",
+    IReadOnlyList<ReleaseInfo>? All = null)
 {
     public bool Failed => Source == CheckSource.None;
+    /// <summary>Every offerable release on the channel, newest first (repair looks up the installed version here).</summary>
+    public IReadOnlyList<ReleaseInfo> Releases => All ?? (Latest is null ? Array.Empty<ReleaseInfo>() : new[] { Latest });
+    public ReleaseInfo? Find(Versioning.SemVersion v) => Releases.FirstOrDefault(r => r.Version.CompareTo(v) == 0);
 }
 
 /// <summary>Release checks with a small on-disk cache, so the launcher stays far below GitHub's API limits.</summary>
@@ -76,8 +80,11 @@ public sealed class ReleaseService
     {
         var cache = ReadCache(channel);
         var now = m_Now();
-        ReleaseCheck FromCache(CacheEntry c, CheckSource src, FetchOutcome? problem = null, string msg = "") =>
-            new(channel, ReleaseSelector.Latest(GitHubReleaseClient.Parse(c.Json), includePreReleases), src, c.FetchedUtc, problem, msg);
+        ReleaseCheck FromCache(CacheEntry c, CheckSource src, FetchOutcome? problem = null, string msg = "")
+        {
+            var all = ReleaseSelector.Offerable(GitHubReleaseClient.Parse(c.Json), includePreReleases);
+            return new(channel, all.FirstOrDefault(), src, c.FetchedUtc, problem, msg, all);
+        }
 
         if (cache is not null && cache.RetryAfter is { } wait && wait > now)
             return FromCache(cache, CheckSource.StaleCache, FetchOutcome.RateLimited, $"GitHub's hourly limit was reached; next check after {wait.ToLocalTime():t}.");

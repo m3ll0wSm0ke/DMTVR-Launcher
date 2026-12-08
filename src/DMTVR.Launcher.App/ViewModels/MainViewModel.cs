@@ -99,7 +99,7 @@ public sealed partial class MainViewModel : ObservableObject
         bool updateAvailable = UpdateAvailable;
         m_Action = PrimaryActionResolver.Resolve(new LauncherSnapshot(m_Install.Status, m_GameRunning,
             Busy: IsInstalling, UpdateAvailable: updateAvailable, DownloadPaused: ResumableJob is not null,
-            CanInstall: CanInstallLatest, CanUpdate: updateAvailable));
+            CanInstall: CanInstallLatest, CanUpdate: updateAvailable, CanRepair: CanRepairNow, NeedsRepair: NeedsRepair));
         PrimaryLabel = m_Action == PrimaryAction.Busy ? m_BusyLabel : PrimaryActionResolver.Label(m_Action);
         PrimaryEnabled = m_Action is not (PrimaryAction.Playing or PrimaryAction.Busy);
 
@@ -168,6 +168,7 @@ public sealed partial class MainViewModel : ObservableObject
             case PrimaryAction.Install: _ = OpenInstallAsync(); break;
             case PrimaryAction.DownloadUpdate: _ = StartUpdateAsync(); break;
             case PrimaryAction.ResumeDownload: _ = ResumeAsync(); break;
+            case PrimaryAction.Repair: _ = VerifyAndRepairAsync(repair: true); break;
         }
         Refresh();
     }

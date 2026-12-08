@@ -21,10 +21,11 @@ public sealed record UpdatePlan(GameManifest? From, GameManifest To, IReadOnlyLi
     /// A file is kept when the installed manifest has it with the same checksum and the file on disk has the right size.
     /// With no trusted installed manifest everything is fetched again (it still lands in one verified step).
     /// </summary>
-    public static UpdatePlan Create(GameManifest? from, GameManifest to, string installDir)
+    public static UpdatePlan Create(GameManifest? from, GameManifest to, string installDir, IReadOnlyCollection<string>? alsoFetch = null)
     {
         var old = from?.Files.ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
-        var needed = to.Files.Where(f => !(old is not null && old.TryGetValue(f.Path, out var o) && o.Sha256 == f.Sha256 && o.Size == f.Size
+        var known = alsoFetch is null ? null : new HashSet<string>(alsoFetch, StringComparer.OrdinalIgnoreCase);
+        var needed = to.Files.Where(f => known?.Contains(f.Path) == true || !(old is not null && old.TryGetValue(f.Path, out var o) && o.Sha256 == f.Sha256 && o.Size == f.Size
                                            && LocalSize(installDir, f.Path) == f.Size)).ToList();
         var toPaths = to.Files.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var removed = old?.Keys.Where(p => !toPaths.Contains(p)).ToList() ?? new List<string>();
@@ -46,7 +47,7 @@ public sealed record UpdatePlan(GameManifest? From, GameManifest To, IReadOnlyLi
 /// </summary>
 public sealed record SwapJournal(string Kind, string Version, IReadOnlyList<string> Replace, IReadOnlyList<string> Remove)
 {
-    public const string Update = "update", Rollback = "rollback";
+    public const string Update = "update", Rollback = "rollback", Repair = "repair";
 }
 
 /// <summary>
@@ -83,6 +84,8 @@ public sealed class GameInstaller
     public static string BackupDir(string installDir) => Path.Combine(WorkDir(installDir), "previous");
     static string RollbackOut(string installDir) => Path.Combine(WorkDir(installDir), "rollback-out");
     static string JournalFile(string installDir) => Path.Combine(WorkDir(installDir), "journal.json");
+    static string RepairStaging(string installDir) => Path.Combine(WorkDir(installDir), "repair");
+    static string RepairOut(string installDir) => Path.Combine(WorkDir(installDir), "repair-out");
 
     /// <summary>True when a fresh install or an update of <paramref name="version"/> has work saved from an earlier session.</summary>
     public static bool HasSavedWork(string installDir, string version) =>
@@ -172,20 +175,21 @@ public sealed class GameInstaller
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { return null; }
     }
 
-    public UpdatePlan PlanUpdate(InstallPackage package, string installDir) =>
-        UpdatePlan.Create(ReadInstalledManifest(installDir), package.Manifest, Full(installDir));
+    public UpdatePlan PlanUpdate(InstallPackage package, string installDir, IReadOnlyCollection<string>? alsoFetch = null) =>
+        UpdatePlan.Create(ReadInstalledManifest(installDir), package.Manifest, Full(installDir), alsoFetch);
 
     /// <summary>
     /// Updates an installed game in place: fetches only the packs that hold changed files, verifies them, then swaps
     /// the files in under a journal. The replaced files are kept so the update can be rolled back.
     /// </summary>
     public async Task<UpdatePlan> UpdateAsync(InstallPackage package, string installDir, IProgress<InstallProgress>? progress, CancellationToken ct,
-                                              Func<bool>? isGameRunning = null, Func<string, long?>? freeSpace = null)
+                                              Func<bool>? isGameRunning = null, Func<string, long?>? freeSpace = null,
+                                              IReadOnlyCollection<string>? alsoFetch = null)
     {
         installDir = Full(installDir);
         Recover(installDir);
         var m = package.Manifest;
-        var plan = PlanUpdate(package, installDir);
+        var plan = PlanUpdate(package, installDir, alsoFetch);
         var stagingRoot = UpdateStaging(installDir);
         var stage = Path.Combine(stagingRoot, m.Version);
         RemoveOtherVersions(stagingRoot, m.Version);
@@ -254,6 +258,100 @@ public sealed class GameInstaller
         return journal.Version;
     }
 
+    // ================================================================ verify / repair
+    /// <summary>
+    /// Checks every file the manifest lists: present, right size, right SHA-256. Returns the ones that aren't.
+    /// Reads only. Files the manifest doesn't list (saves, the player's own additions) are ignored.
+    /// </summary>
+    public async Task<IReadOnlyList<ManifestFile>> VerifyAsync(GameManifest m, string installDir, IProgress<InstallProgress>? progress, CancellationToken ct)
+    {
+        installDir = Full(installDir);
+        var bad = new List<ManifestFile>();
+        long total = m.InstalledSize, done = 0;
+        var meter = new TransferMeter(total);
+        var buffer = new byte[1 << 20];
+        var lastReport = DateTime.MinValue;
+        await Task.Run(() =>
+        {
+            for (int i = 0; i < m.Files.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var f = m.Files[i];
+                var path = PathGuard.ResolveUnder(installDir, f.Path);
+                if (!File.Exists(path) || new FileInfo(path).Length != f.Size) { bad.Add(f); meter.Skip(f.Size); done += f.Size; continue; }
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+                using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+                {
+                    int n;
+                    while ((n = stream.Read(buffer)) > 0)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        hash.AppendData(buffer, 0, n);
+                        meter.Add(n);
+                        if ((DateTime.UtcNow - lastReport).TotalMilliseconds > 100)
+                        {
+                            lastReport = DateTime.UtcNow;
+                            progress?.Report(new InstallProgress(InstallStage.Verifying, meter.Done, total, meter.BytesPerSecond, meter.Remaining,
+                                $"Checking file {i + 1} of {m.Files.Count}"));
+                        }
+                    }
+                    if (Convert.ToHexStringLower(hash.GetHashAndReset()) != f.Sha256) bad.Add(f);
+                }
+            }
+        }, ct).ConfigureAwait(false);
+        m_Log.Info($"Verified {m.Files.Count} files of {m.Version} in {installDir}: {bad.Count} damaged or missing" +
+                   (bad.Count > 0 ? $" ({string.Join(", ", bad.Take(5).Select(b => b.Path))}{(bad.Count > 5 ? ", ..." : "")})." : "."));
+        progress?.Report(new InstallProgress(InstallStage.Verifying, total, total, 0, null, "Checked every file"));
+        return bad;
+    }
+
+    /// <summary>
+    /// Writes the launcher's records for a build whose every file was just verified against <paramref name="package"/>
+    /// (a build the player unzipped by hand). From then on it updates and repairs like any launcher install.
+    /// </summary>
+    public void Adopt(InstallPackage package, string installDir)
+    {
+        installDir = Full(installDir);
+        WriteMetadata(installDir, package);
+        m_Log.Info($"Adopted the build in {installDir} as {package.Manifest.Version}.");
+    }
+
+    /// <summary>
+    /// Re-downloads just <paramref name="bad"/> (from the release of the same version), verifies them and swaps them
+    /// in under a journal. Also rewrites the launcher's records, which makes a repaired hand-added build managed.
+    /// The previous version kept for rollback is left alone.
+    /// </summary>
+    public async Task RepairAsync(InstallPackage package, string installDir, IReadOnlyList<ManifestFile> bad, IProgress<InstallProgress>? progress,
+                                  CancellationToken ct, Func<bool>? isGameRunning = null, Func<string, long?>? freeSpace = null)
+    {
+        installDir = Full(installDir);
+        Recover(installDir);
+        var m = package.Manifest;
+        var listed = m.Files.ToDictionary(f => f.Path, StringComparer.Ordinal);
+        if (bad.Any(b => !listed.TryGetValue(b.Path, out var f) || f.Sha256 != b.Sha256))
+            throw new IntegrityException("The repair list doesn't match this release.");
+        var root = RepairStaging(installDir);
+        var stage = Path.Combine(root, m.Version);
+        RemoveOtherVersions(root, m.Version);
+        var packs = bad.Select(f => f.Pack).Distinct().Sum(p => m.Packs.First(x => x.Name == p).Size);
+        var space = SpaceProblem(installDir, packs + bad.Sum(f => f.Size) + DiskMargin - DirectorySize(stage), freeSpace);
+        if (space.Length > 0) throw new IntegrityException(space);
+        HideWorkDir(installDir);
+        m_Log.Info($"Repairing {bad.Count} files of {m.Version} in {installDir} ({packs / 1e6:0} MB to download).");
+
+        var incoming = Path.Combine(stage, "incoming");
+        await FetchAsync(package, bad, stage, incoming, progress, ct).ConfigureAwait(false);
+        CheckPlaced(incoming, bad);
+        WriteMetadata(incoming, package);
+        ct.ThrowIfCancellationRequested();
+        if (isGameRunning?.Invoke() == true) throw new IntegrityException("Close D.M.TVR first. The repair is downloaded and finishes when you try again.");
+        Report(progress, InstallStage.Finishing, packs, "Putting the repaired files in place");
+        TryDelete(RepairOut(installDir));
+        RunJournal(installDir, new SwapJournal(SwapJournal.Repair, m.Version, bad.Select(f => f.Path).Concat(Metadata).ToList(), Array.Empty<string>()));
+        m_Log.Info($"Repaired {bad.Count} files.");
+        Report(progress, InstallStage.Done, packs, "Repaired");
+    }
+
     // ================================================================ journal
     /// <summary>Finishes an update or rollback that was interrupted (crash, power cut). Returns what was finished, or null.</summary>
     public string? Recover(string installDir)
@@ -264,7 +362,7 @@ public sealed class GameInstaller
         SwapJournal? j;
         try { j = JsonSerializer.Deserialize<SwapJournal>(File.ReadAllText(file)); }
         catch (JsonException) { j = null; }
-        if (j is null || j.Kind is not (SwapJournal.Update or SwapJournal.Rollback) || !Versioning.SemVersion.TryParse(j.Version, out _)
+        if (j is null || j.Kind is not (SwapJournal.Update or SwapJournal.Rollback or SwapJournal.Repair) || !Versioning.SemVersion.TryParse(j.Version, out _)
             || j.Replace.Concat(j.Remove).Any(p => !PathGuard.IsSafeRelativePath(p)))
         {
             m_Log.Warn("Ignoring an unreadable update journal.");
@@ -278,9 +376,12 @@ public sealed class GameInstaller
 
     void RunJournal(string installDir, SwapJournal j)
     {
-        var (incoming, outgoing) = j.Kind == SwapJournal.Update
-            ? (Path.Combine(UpdateStaging(installDir), j.Version, "incoming"), BackupDir(installDir))
-            : (BackupDir(installDir), RollbackOut(installDir));
+        var (incoming, outgoing) = j.Kind switch
+        {
+            SwapJournal.Update => (Path.Combine(UpdateStaging(installDir), j.Version, "incoming"), BackupDir(installDir)),
+            SwapJournal.Repair => (Path.Combine(RepairStaging(installDir), j.Version, "incoming"), RepairOut(installDir)),
+            _ => (BackupDir(installDir), RollbackOut(installDir)),
+        };
         var file = JournalFile(installDir);
         if (!File.Exists(file))
         {
@@ -301,6 +402,7 @@ public sealed class GameInstaller
         RemoveEmptyFolders(installDir, j.Remove);
 
         if (j.Kind == SwapJournal.Update) TryDelete(UpdateStaging(installDir));
+        else if (j.Kind == SwapJournal.Repair) { TryDelete(RepairStaging(installDir)); TryDelete(RepairOut(installDir)); }
         else { TryDelete(RollbackOut(installDir)); TryDelete(BackupDir(installDir)); }
         File.Delete(file);
     }
@@ -400,10 +502,17 @@ public sealed class GameInstaller
     {
         var m = package.Manifest;
         Directory.CreateDirectory(dir);
-        File.WriteAllBytes(Path.Combine(dir, ManifestFileName), package.ManifestBytes);
-        File.WriteAllBytes(Path.Combine(dir, SignatureFileName), package.SignatureBytes);
-        File.WriteAllText(Path.Combine(dir, InstallRecord.FileName),
-            JsonSerializer.Serialize(new InstallRecord(m.Version, package.Channel, DateTimeOffset.UtcNow, m.Executable)));
+        void Write(string name, byte[] bytes)
+        {
+            // Temp file + rename, so a power cut never leaves a half-written record behind.
+            var path = Path.Combine(dir, name);
+            File.WriteAllBytes(path + ".tmp", bytes);
+            File.Move(path + ".tmp", path, overwrite: true);
+        }
+        Write(ManifestFileName, package.ManifestBytes);
+        Write(SignatureFileName, package.SignatureBytes);
+        // The record goes last: it is what makes the folder count as launcher-managed.
+        Write(InstallRecord.FileName, JsonSerializer.SerializeToUtf8Bytes(new InstallRecord(m.Version, package.Channel, DateTimeOffset.UtcNow, m.Executable)));
     }
 
     static void RemoveOtherVersions(string root, string keep)

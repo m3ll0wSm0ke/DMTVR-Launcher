@@ -107,7 +107,8 @@ public sealed partial class MainViewModel
             RollbackVersion = key is null || m_Installer is null ? null : m_Installer.RollbackVersion(m_Install.Directory!);
         }
         CanPlayAnyway = !m_GameRunning && !IsInstalling && m_Install.Status is InstallStatus.Installed
-                        && m_Action is PrimaryAction.DownloadUpdate or PrimaryAction.ResumeDownload;
+                        && m_Action is PrimaryAction.DownloadUpdate or PrimaryAction.ResumeDownload or PrimaryAction.Repair;
+        CanVerify = m_Installer is not null && !IsInstalling && !m_GameRunning && m_Install.Status != InstallStatus.NotInstalled;
         PlayAnywayText = CanPlayAnyway ? $"Play v{m_Install.Record!.Version} without updating" : "";
     }
 
@@ -286,12 +287,12 @@ public sealed partial class MainViewModel
         ProgressStageText = p.Stage switch
         {
             InstallStage.Downloading or InstallStage.Extracting or InstallStage.Finishing => p.Detail,
-            InstallStage.Verifying => "Checking every file",
-            InstallStage.Done => m_BusyLabel == "UPDATING" ? "Updated" : "Installed",
+            InstallStage.Verifying => p.Detail.Length > 0 ? p.Detail : "Checking every file",
+            InstallStage.Done => m_BusyLabel switch { "UPDATING" => "Updated", "REPAIRING" => "Repaired", _ => "Installed" },
             _ => "Preparing",
         };
         ProgressBytesText = p.BytesTotal > 0 ? $"{Size(p.BytesDone)} of {Size(p.BytesTotal)}  ·  {p.Fraction:P0}" : "";
-        ProgressSpeedText = p.BytesPerSecond > 1 && p.Stage == InstallStage.Downloading
+        ProgressSpeedText = p.BytesPerSecond > 1 && p.Stage is InstallStage.Downloading or InstallStage.Verifying
             ? $"{p.BytesPerSecond / 1e6:0.0} MB/s" + (p.Remaining is { } r ? $"  ·  {Eta(r)} left" : "")
             : "";
         StatusText = ProgressStageText;

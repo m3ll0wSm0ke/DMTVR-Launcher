@@ -26,6 +26,10 @@ In development, milestone by milestone. What works **today** (Milestone 4):
 - A paused or interrupted download **resumes** where it stopped, even after closing the launcher or restarting the PC.
 - "Play without updating" stays available when an update is waiting.
 
+- **Verify files** (Settings) checks every game file against the signed release; **Repair** then downloads only the
+  damaged or missing ones. A build you unzipped yourself is checked against the newest release and, once every file
+  matches (or is repaired), the launcher manages it like its own install.
+
 Coming next: verify and repair (M6), launcher self-update (M7), publishing automation (M8), security hardening and full end-to-end tests (M9), packaging (M10).
 
 ## Building

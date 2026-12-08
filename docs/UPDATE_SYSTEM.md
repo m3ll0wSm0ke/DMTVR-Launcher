@@ -96,3 +96,17 @@ the old work is discarded and the new version is fetched instead.
 **Rollback.** Settings shows "Roll back" when `previous\` holds a complete, signature-checked copy of every file that
 differs from the version before. Rolling back uses the same journal. Only one step back is kept.
 
+## Verify, repair and adopt (Milestone 6)
+
+**Verify** reads every file the installed (signature-checked) manifest lists and compares size and SHA-256. It only
+reads; files the manifest doesn't list (saves, logs, things the player added) are ignored.
+
+**Repair** downloads only the packs that hold damaged or missing files, from the release of the installed version,
+verifies them, and swaps them in under the same journal as updates (`.dmtvrepair\`, kind `repair`). The previous
+version kept for rollback is not touched. If that release is gone from GitHub but a newer one exists, the damaged
+files are fixed by updating to it instead.
+
+**Adopt.** A build with no launcher records (unzipped by hand) is checked against the newest release on the channel.
+If every file matches, the launcher writes its records and manages it from then on; if some differ, Repair replaces
+just those and adopts it.
+

@@ -289,6 +289,8 @@
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <Button Style="{StaticResource SecondaryButton}" Content="Change folder" Command="{Binding LocateGameCommand}"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Margin="8,0,0,0" Command="{Binding OpenGameFolderCommand}" IsEnabled="{Binding CanOpenGameFolder}"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="Verify files" Margin="8,0,0,0" Command="{Binding VerifyFilesCommand}" IsEnabled="{Binding CanVerify}"
+                                        ToolTip="Checks every game file against the signed release. Repair then downloads only what's damaged."/>
                             </StackPanel>
                             <!-- One step back to the version before the last update (only when every kept file checks out) -->
                             <StackPanel Margin="0,18,0,0">

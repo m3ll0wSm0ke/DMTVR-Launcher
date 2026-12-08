@@ -30,7 +30,9 @@ public sealed record LauncherSnapshot(
     bool DownloadPaused = false,
     bool CanInstall = false,
     bool CanUpdate = false,
-    bool CanRepair = false);
+    bool CanRepair = false,
+    /// <summary>A verify found damaged or missing files in a playable install.</summary>
+    bool NeedsRepair = false);
 
 public static class PrimaryActionResolver
 {
@@ -47,6 +49,7 @@ public static class PrimaryActionResolver
             case InstallStatus.Damaged:
                 return s.CanRepair ? PrimaryAction.Repair : PrimaryAction.LocateGame;
             default:
+                if (s.CanRepair && s.NeedsRepair) return PrimaryAction.Repair;
                 if (s.CanUpdate && s.UpdateStaged) return PrimaryAction.UpdateReady;
                 if (s.CanUpdate && s.UpdateAvailable) return PrimaryAction.DownloadUpdate;
                 return PrimaryAction.Play;

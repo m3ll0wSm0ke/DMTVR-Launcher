@@ -113,6 +113,34 @@ public partial class App : Application
                 Shutdown();
             };
         }
+        // --demo-verify <shot-prefix>: verify a hand-added build, then repair (and adopt) it, screenshotting each stage.
+        int demoVer = Array.IndexOf(e.Args, "--demo-verify");
+        if (demoVer >= 0 && demoVer + 1 < e.Args.Length)
+        {
+            var prefix = e.Args[demoVer + 1];
+            window.ContentRendered += async (_, _) =>
+            {
+                for (int i = 0; i < 150 && (vm.IsChecking || !vm.CanVerify); i++) await Task.Delay(100);
+                await Task.Delay(300);
+                Snapshot(window, prefix + "_1_handadded.png");
+                vm.VerifyFilesCommand.Execute(null);
+                for (int i = 0; i < 100 && !vm.IsInstalling; i++) await Task.Delay(20);
+                for (int i = 0; i < 6000 && vm.IsInstalling && vm.ProgressFraction < 0.5; i++) await Task.Delay(20);
+                Snapshot(window, prefix + "_2_checking.png");
+                for (int i = 0; i < 6000 && vm.IsInstalling; i++) await Task.Delay(100);
+                await Task.Delay(400);
+                Snapshot(window, prefix + "_3_found.png");
+                vm.PrimaryCommand.Execute(null);
+                for (int i = 0; i < 100 && !vm.IsInstalling; i++) await Task.Delay(20);
+                for (int i = 0; i < 6000 && vm.IsInstalling; i++) await Task.Delay(100);
+                await Task.Delay(500);
+                Snapshot(window, prefix + "_4_repaired.png");
+                vm.OpenSettingsCommand.Execute(null);
+                await Task.Delay(800);
+                Snapshot(window, prefix + "_5_settings.png");
+                Shutdown();
+            };
+        }
 #endif
         window.Show();
     }
