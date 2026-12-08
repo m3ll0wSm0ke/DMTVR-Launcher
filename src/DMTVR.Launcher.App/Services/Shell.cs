@@ -11,6 +11,8 @@ public interface IShell
     string? PickSaveFile(string title, string defaultName, string filter);
     void OpenUrl(string url);
     void OpenFolder(string path);
+    /// <summary>Puts text on the clipboard; false if the clipboard is busy or unavailable.</summary>
+    bool CopyText(string text);
 }
 
 public sealed class WindowsShell : IShell
@@ -41,5 +43,16 @@ public sealed class WindowsShell : IShell
         var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
         psi.ArgumentList.Add(path);
         Process.Start(psi)?.Dispose();
+    }
+
+    public bool CopyText(string text)
+    {
+        // The clipboard can be held by another program for a moment: try a few times.
+        for (var i = 0; i < 5; i++)
+        {
+            try { System.Windows.Clipboard.SetText(text); return true; }
+            catch (System.Runtime.InteropServices.ExternalException) { Thread.Sleep(40); }
+        }
+        return false;
     }
 }

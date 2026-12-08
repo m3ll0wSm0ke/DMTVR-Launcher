@@ -175,7 +175,11 @@ public sealed partial class MainViewModel
             var flow = new DeviceFlow(m_Http, m_Config.GitHubAppClientId!);
             var code = await flow.StartAsync(m_SignInCts.Token);
             SignInCode = code.UserCode;
-            SignInMessage = "Enter this code on the GitHub page that just opened, then approve D.M.TVR Launcher.";
+            // Owner 2026-12-09: copy it so it can just be pasted on GitHub's page (Copy code puts it there again).
+            var copied = m_Shell.CopyText(code.UserCode);
+            SignInMessage = copied
+                ? "The code is copied: paste it on the GitHub page that just opened, then approve D.M.TVR Launcher."
+                : "Enter this code on the GitHub page that just opened, then approve D.M.TVR Launcher.";
             m_Shell.OpenUrl(code.VerificationUri);
             m_Token = await flow.WaitForApprovalAsync(code, m_SignInCts.Token);
             m_Tokens!.Save(m_Token);
@@ -198,6 +202,18 @@ public sealed partial class MainViewModel
     {
         OpenSettings();
         await SignIn();
+    }
+
+    /// <summary>The controller reader failed (it stops; the launcher carries on).</summary>
+    public void LogPadFailure(Exception e) => m_Log.Error("Controller navigation stopped after an error.", e);
+
+    [RelayCommand]
+    void CopySignInCode()
+    {
+        if (string.IsNullOrEmpty(SignInCode)) return;
+        SignInMessage = m_Shell.CopyText(SignInCode)
+            ? "Copied. Paste it on the GitHub page, then approve D.M.TVR Launcher."
+            : "Couldn't copy (the clipboard is busy); type the code instead.";
     }
 
     [RelayCommand] void CancelSignIn() => m_SignInCts?.Cancel();

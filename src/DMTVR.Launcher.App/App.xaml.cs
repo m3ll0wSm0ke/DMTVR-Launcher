@@ -160,7 +160,7 @@ public partial class App : Application
                 await Task.Delay(500);
                 await Press(0x0002); await Press(0x0002); await Press(0x0002);
                 Snapshot(window, prefix + "_3_settings_nav.png");
-                state = (0, 0, 0, -30000); await Task.Delay(500); state = (0, 0, 0, 0);   // right stick: scroll
+                state = (0, 0, 0, short.MinValue); await Task.Delay(500);   // fully pushed: -32768 crashed 1.0.2 on the Deck state = (0, 0, 0, 0);   // right stick: scroll
                 await Task.Delay(200);
                 Snapshot(window, prefix + "_4_scrolled.png");
                 await Press(0x2000);                         // B: back to the main screen

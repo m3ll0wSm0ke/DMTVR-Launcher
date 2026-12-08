@@ -391,6 +391,7 @@
                                         <Button.Visibility><Binding Path="IsSignedIn" Converter="{StaticResource NotVis}"/></Button.Visibility>
                                     </Button>
                                     <Button Style="{StaticResource SecondaryButton}" Content="Sign out" Command="{Binding SignOutCommand}" Visibility="{Binding IsSignedIn, Converter={StaticResource Vis}}"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Copy code" Margin="8,0,0,0" Command="{Binding CopySignInCodeCommand}" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>
                                     <Button Style="{StaticResource SecondaryButton}" Content="Cancel" Margin="8,0,0,0" Command="{Binding CancelSignInCommand}" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding SignInCode}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Accent}" Margin="0,12,0,0" Visibility="{Binding IsSigningIn, Converter={StaticResource Vis}}"/>

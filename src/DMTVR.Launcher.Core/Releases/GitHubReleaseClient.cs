@@ -66,7 +66,10 @@ public sealed class GitHubReleaseClient
                     return new(FetchOutcome.Ok, json, newTag);
                 case HttpStatusCode.NotFound:
                     return new(FetchOutcome.NotFound, Message: string.IsNullOrEmpty(token)
-                        ? "Release repository not found (a private one needs sign-in)." : "Release repository not found or no access.");
+                        ? "Release repository not found (a private one needs sign-in)."
+                        : $"Signed in, but GitHub doesn't show {repo.Owner}/{repo.Repo} to the launcher. Its owner must add that repository to the "
+                          + "\"D.M.TVR Launcher\" GitHub App (github.com/settings/installations, Configure, Repository access); "
+                          + "other players also need access to the repository.");
                 case HttpStatusCode.Unauthorized:
                     return new(FetchOutcome.Unauthorized, Message: "Your GitHub sign-in has expired.");
                 case HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests when IsRateLimited(res, out var retry):

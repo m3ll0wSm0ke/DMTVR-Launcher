@@ -33,6 +33,7 @@ public partial class MainWindow : Window
                 else if (!vm.ShowInstallOffer && !vm.IsInstallPanelOpen) vm.OpenSettingsCommand.Execute(null);
             });
         Pad = pad;
+        pad.Failed += ex => vm.LogPadFailure(ex);
         Loaded += (_, _) => { PrimaryButton.Focus(); pad.Start(); };
         PreviewKeyDown += (_, e) =>
         {

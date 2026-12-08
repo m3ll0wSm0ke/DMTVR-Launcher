@@ -36,7 +36,12 @@ public sealed class GamepadNavigator
     {
         m_Window = window; m_ActiveLayer = activeLayer; m_Back = back; m_Menu = menu;
         m_Timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(16) };
-        m_Timer.Tick += (_, _) => Poll();
+        m_Timer.Tick += (_, _) =>
+        {
+            // A pad problem must never take the launcher down: log once and stop reading the pad.
+            try { Poll(); }
+            catch (Exception e) { m_Timer.Stop(); Failed?.Invoke(e); }
+        };
         // The mouse takes over again: hide the ring until the pad is used.
         // (WPF also sends a mouse move when a panel slides under a still cursor: only a real move counts.)
         window.PreviewMouseMove += (_, e) =>
@@ -50,6 +55,9 @@ public sealed class GamepadNavigator
     }
 
     public void Start() => m_Timer.Start();
+
+    /// <summary>Raised (once) if reading the pad fails; the navigator stops, the launcher carries on.</summary>
+    public event Action<Exception>? Failed;
 
     /// <summary>Test aid (debug demos): pad states fed in place of XInput, one per poll; null = no pad.</summary>
     public Func<(ushort Buttons, short LeftX, short LeftY, short RightY)?>? FakePad { get; set; }
@@ -100,7 +108,8 @@ public sealed class GamepadNavigator
         if ((pressed & XInput.LeftShoulder) != 0) Move(FocusNavigationDirection.Previous);
 
         // Right stick scrolls whatever scrolls around the focused button (release notes, Settings).
-        if (Math.Abs(pad.RightY) > 9000 && FindScroller() is { } sv)
+        // (int): a stick pushed all the way reads -32768, and Math.Abs of that short overflows (owner's Steam Deck crash).
+        if (Math.Abs((int)pad.RightY) > 9000 && FindScroller() is { } sv)
             sv.ScrollToVerticalOffset(sv.VerticalOffset - pad.RightY / 32767.0 * 18);
     }
 
