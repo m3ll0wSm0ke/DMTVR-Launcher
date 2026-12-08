@@ -33,3 +33,10 @@ Channels are defined in `launcher.config.json`. The playtest channel only appear
 - GitHub App device flow: the launcher shows a code, the player approves it on github.com. Only the app's public client ID is in the launcher; no secret.
 - The token can read only what the app is installed on (the playtest repository) and what the player can access.
 - Tokens last 8 hours and are refreshed automatically (refresh tokens last 6 months; device-flow tokens refresh without a client secret). Stored encrypted with Windows DPAPI for the current Windows user; **Sign out** deletes it.
+
+## Who can see playtest builds
+
+- Everyone with access to the private game source repo (`m3ll0wSm0ke/DMTVRPROJECT`) gets access to `DMTVR-Playtest` automatically: `tools/sync_playtest_access.sh` (add-only) runs on every playtest publish. Owner decision 2026-12-08.
+- GitHub sends each person an invitation they must accept once (email or github.com/notifications).
+- Friends who should get builds but not the source code: add them to `DMTVR-Playtest` only (repo, Settings, Collaborators). The sync never removes anyone.
+- A private repo on a personal account has a single collaborator level (write). A free GitHub organization would allow read-only testers; not needed while testers are trusted.
