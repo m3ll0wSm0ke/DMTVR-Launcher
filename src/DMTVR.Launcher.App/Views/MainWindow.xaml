@@ -92,6 +92,13 @@
                             <RadioButton Style="{StaticResource Segment}" Content="FLAT SCREEN" GroupName="Mode" IsChecked="{Binding IsFlatMode}" ToolTip="Play on your monitor with keyboard + mouse or a controller"/>
                         </StackPanel>
                     </Border>
+                    <Border Margin="12,0,0,0" Height="56" CornerRadius="4" Background="#CC121419" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="4"
+                            Visibility="{Binding CanPickVersion, Converter={StaticResource Vis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" Content="STABLE" GroupName="Channel2" IsChecked="{Binding IsStableChannel}" ToolTip="The finished version"/>
+                            <RadioButton Style="{StaticResource Segment}" Content="PLAYTEST" GroupName="Channel2" IsChecked="{Binding IsPlaytestChannel}" ToolTip="The newest test version. It has a folder of its own, so the stable game stays as it is"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Real install progress -->

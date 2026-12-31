@@ -81,7 +81,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The folder of the channel in use: stable and playtest builds never share one.</summary>
     string? GameDirectory { get => m_Settings.DirectoryFor(Channel); set => m_Settings.SetDirectoryFor(Channel, value); }
-    string DefaultGameDirectory => Channel == "stable" ? m_Paths.DefaultInstallDirectory : m_Paths.DefaultInstallDirectory + " Playtest";
+    string DefaultGameDirectory => Channel == "stable" ? m_Paths.DefaultInstallDirectory
+        : m_Settings.InstallDirectory is { } stable && Path.GetPathRoot(stable) is { Length: 3 } drive && !SamePath(drive, Path.GetPathRoot(m_Paths.DefaultInstallDirectory))
+            ? Path.Combine(drive, "D.M.TVR Playtest")   // the drive the player chose for the game, not the Windows one
+            : m_Paths.DefaultInstallDirectory + " Playtest";
 
     void SetMode(DisplayMode mode)
     {

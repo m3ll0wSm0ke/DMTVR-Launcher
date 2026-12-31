@@ -30,6 +30,8 @@ public sealed class LauncherSettings
     public string LaunchArguments { get; set; } = "";
     /// <summary>"stable" (default) or another channel from the configuration, e.g. "playtest".</summary>
     public string Channel { get; set; } = "stable";
+    /// <summary>The newest playtest version the launcher has switched to by itself: once per version line, then the player's choice counts.</summary>
+    public bool PlaytestShown { get; set; }
     public bool AutoCheckForUpdates { get; set; } = true;
     /// <summary>When an update is found (and the game isn't running), start downloading it without a click.</summary>
     public bool AutoDownloadUpdates { get; set; }

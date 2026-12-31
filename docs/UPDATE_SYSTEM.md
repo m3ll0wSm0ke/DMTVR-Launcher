@@ -167,3 +167,5 @@ The owner asked for the launcher to always use the latest release of `m3ll0wSm0k
 - Playtest builds have their own folder (`PlaytestDirectory` in settings.json, default "<default folder> Playtest"). The two channels never share a folder.
 - An Unreal build is two programs: `Headset/DMTVR.exe` and `Flat/DMTVRFlat.exe`. VR / FLAT SCREEN picks one (`GameLauncher.ExecutableFor`). Their `Saved` folders (settings, browser sign-ins) are protected.
 - Publishing: `tools/publish_unreal_prerelease.sh --build <folder> --version 2.0.0-pre.N --notes notes.md [--dry]`. It uploads to a draft first and never touches the stable release.
+
+Since 1.0.6: the first time a playtest build is newer than the stable one, the launcher switches to PLAYTEST by itself (`PlaytestShown`), the switch is on the main screen, and the launcher installs its own updates when it opens (unless "Download updates automatically" is off). A pre-release also gets ONE ready-to-play zip (`--zip`).

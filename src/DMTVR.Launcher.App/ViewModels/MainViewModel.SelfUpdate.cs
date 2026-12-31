@@ -28,6 +28,7 @@ public sealed partial class MainViewModel
         if (currentExe is not null) LauncherUpdater.CleanUp(currentExe);
         if (updatedFrom is not null && SemVersion.TryParse(updatedFrom, out _))
         {
+            m_SelfUpdateTried = true;
             m_Log.Info($"Launcher updated from {updatedFrom} to {LauncherVersion}.");
             Say($"The launcher was updated from {updatedFrom} to {LauncherVersion}.", StatusTone.Good);
         }
@@ -52,7 +53,15 @@ public sealed partial class MainViewModel
         LauncherUpdateText = m_LauncherUpdate is { } u
             ? (m_LauncherCantReplace ? $"Download launcher {u.Manifest.Version}" : $"Launcher {u.Manifest.Version} available · Update")
             : "";
+        // By itself (owner 2026-12-31), once per start and never right after an update, so a failed one can't go round in circles
+        if (LauncherUpdateAvailable && !m_SelfUpdateTried && m_Settings.AutoDownloadUpdates && !m_LauncherCantReplace && m_LauncherExe is not null && !IsInstalling && !m_GameRunning)
+        {
+            m_SelfUpdateTried = true;
+            _ = UpdateLauncher();
+        }
     }
+
+    bool m_SelfUpdateTried;
 
     [RelayCommand]
     async Task UpdateLauncher()

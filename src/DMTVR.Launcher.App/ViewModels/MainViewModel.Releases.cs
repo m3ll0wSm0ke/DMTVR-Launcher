@@ -27,13 +27,15 @@ public sealed partial class MainViewModel
     [ObservableProperty] bool releaseMessageIsError;
     [ObservableProperty] bool isChecking;
     [ObservableProperty] string lastCheckedText = "";
-    [ObservableProperty] bool isSignedIn;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanPickVersion))] bool isSignedIn;
     [ObservableProperty] bool isSigningIn;
     [ObservableProperty] string signInCode = "";
     [ObservableProperty] string signInMessage = "";
 
     public bool CanUsePrivateChannels => m_Config.CanSignIn;
     /// <summary>More than one channel to pick from (today the game has one: the game repo's releases).</summary>
+    /// <summary>The switch on the main screen: both versions need the sign-in.</summary>
+    public bool CanPickVersion => HasChannelChoice && IsSignedIn;
     public bool HasChannelChoice => m_Config.Channels.Count > 1;
     /// <summary>The game's releases are private and the player isn't signed in yet.</summary>
     [ObservableProperty] bool needsSignIn;
@@ -102,6 +104,7 @@ public sealed partial class MainViewModel
             else ShowRelease(check.Latest, check.Problem is null ? "" : $"Showing the last known release. {check.ProblemMessage}", check.Problem is not null);
             if (check.Latest is { HasWindowsBuild: false } && !check.Failed)
                 m_Log.Info($"Latest release {check.Latest.Tag} has no launcher packages; it can't be installed from here.");
+            await ShowNewerPlaytestAsync(channel, check, token, force);
         }
         finally
         {
@@ -112,6 +115,21 @@ public sealed partial class MainViewModel
         MaybeAutoUpdate();
         await RefreshArtworkAsync();
         await CheckLauncherAsync(force);
+    }
+
+    /// <summary>
+    /// The newest version comes up by itself (owner 2026-12-31): the first time a playtest build is newer than the stable one, the
+    /// launcher goes to PLAYTEST. It has its own folder, so nothing is replaced, and going back to STABLE sticks.
+    /// </summary>
+    async Task ShowNewerPlaytestAsync(string channel, ReleaseCheck check, string? token, bool force)
+    {
+        if (channel != "stable" || m_Settings.PlaytestShown || token is null || check.Failed || IsInstalling
+            || !m_Config.Channels.TryGetValue("playtest", out var repo)) return;
+        var pre = await m_Releases!.CheckAsync("playtest", repo, includePreReleases: true, token, force, CancellationToken.None);
+        if (Channel != "stable" || pre.Latest is not { IsPreRelease: true, HasWindowsBuild: true } newer
+            || (check.Latest is { } old && !(newer.Version > old.Version))) return;
+        m_Settings.PlaytestShown = true;
+        SetChannel("playtest");
     }
 
     void ShowRelease(ReleaseInfo? r, string message, bool isError)
