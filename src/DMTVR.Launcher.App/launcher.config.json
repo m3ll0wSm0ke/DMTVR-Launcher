@@ -6,10 +6,12 @@
   "description": "A VR and flat-screen sandbox of altered states. Start in your bedroom in a quiet suburb, head out into a full-scale town, and break through into the worlds beyond.",
   "gameExecutable": "DMTVR.exe",
   "gameDataFolder": "DMTVR_Data",
-  "protectedPaths": [ "Saves/", "Logs/", "DMTVR_Data/UWBCache*" ],
+  "protectedPaths": [ "Saves/", "Logs/", "DMTVR_Data/UWBCache*", "Headset/DMTVR/Saved/", "Flat/DMTVR/Saved/" ],
   "channels": {
     // Owner 2026-12-09: always the latest release of the game repo (private: players sign in with GitHub).
-    "stable": { "owner": "m3ll0wSm0ke", "repo": "DMTVRPROJECT", "requiresSignIn": true }
+    "stable": { "owner": "m3ll0wSm0ke", "repo": "DMTVRPROJECT", "requiresSignIn": true },
+    // Owner 2026-12-31: the same repo's pre-releases (D.M.TVR 2.0, Unreal Engine), for those who pick PLAYTEST. Own folder.
+    "playtest": { "owner": "m3ll0wSm0ke", "repo": "DMTVRPROJECT", "requiresSignIn": true }
   },
   "launcherRepository": { "owner": "m3ll0wSm0ke", "repo": "DMTVR-Launcher", "requiresSignIn": false },
   // Public client ID of the "D.M.TVR Launcher" GitHub App (device-flow sign-in for the private playtest channel). Not a secret.

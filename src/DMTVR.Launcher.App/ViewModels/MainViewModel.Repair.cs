@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
         m_InstallCts = new CancellationTokenSource();
         var ct = m_InstallCts.Token;
         var progress = new Progress<InstallProgress>(ShowProgress);
-        bool Running() => m_Install.ExecutablePath is { } exe && GameLauncher.IsRunning(exe);
+        bool Running() => m_Install.ExecutablePath is { } exe && GameLauncher.IsAnyRunning(exe, m_Install.Directory);
         Refresh();
         try
         {

@@ -60,10 +60,10 @@ public sealed partial class MainViewModel
     {
         get
         {
-            if (m_PendingJob is not { } j || Latest is not { } l || j.Version != l.Version.ToString() || m_Installer is null || IsInstalling) return null;
+            if (m_PendingJob is not { } j || j.Channel != Channel || Latest is not { } l || j.Version != l.Version.ToString() || m_Installer is null || IsInstalling) return null;
             return j.Kind == PendingJob.Install
                 ? (m_Install.Status == InstallStatus.NotInstalled && GameInstaller.HasSavedWork(j.InstallDirectory, j.Version) ? j : null)
-                : (UpdateAvailable && SamePath(j.InstallDirectory, m_Settings.InstallDirectory) ? j : null);
+                : (UpdateAvailable && SamePath(j.InstallDirectory, GameDirectory) ? j : null);
         }
     }
 
@@ -78,8 +78,9 @@ public sealed partial class MainViewModel
         m_RollbackConfirmTimer.Tick += (_, _) => { m_RollbackConfirmTimer.Stop(); RollbackArmed = false; };
 
         // Finish an update or rollback that a crash or power cut interrupted, before anything looks at the files.
-        if (m_Settings.InstallDirectory is { } dir && Directory.Exists(dir))
+        foreach (var dir in new[] { m_Settings.InstallDirectory, m_Settings.PlaytestDirectory })
         {
+            if (dir is null || !Directory.Exists(dir)) continue;
             try
             {
                 if (installer.Recover(dir) is { } finished)
@@ -126,7 +127,7 @@ public sealed partial class MainViewModel
         InstallProblem = "";
         CanStartInstall = false;
         InstallTitle = $"Install D.M.TVR {release.Version}" + (release.IsPreRelease ? "  ·  Playtest" : "");
-        InstallTarget = m_Settings.InstallDirectory is { } d && !Directory.Exists(d) ? d : m_Paths.DefaultInstallDirectory;
+        InstallTarget = GameDirectory is { } d && !Directory.Exists(d) ? d : DefaultGameDirectory;
         try
         {
             m_Package = await LoadLatestAsync(release);
@@ -187,7 +188,7 @@ public sealed partial class MainViewModel
     // ---- update / resume ----------------------------------------------------------------------
     async Task StartUpdateAsync()
     {
-        if (Latest is not { } release || m_Settings.InstallDirectory is not { } dir) return;
+        if (Latest is not { } release || GameDirectory is not { } dir) return;
         var job = new PendingJob(PendingJob.Update, release.Version.ToString(), Channel, Path.GetFullPath(dir));
         await RunJobAsync(job, () => LoadLatestAsync(release));
     }
@@ -220,13 +221,13 @@ public sealed partial class MainViewModel
             if (update)
             {
                 var plan = await m_Installer.UpdateAsync(package, job.InstallDirectory, progress, m_InstallCts.Token,
-                    isGameRunning: () => m_Install.ExecutablePath is { } exe && GameLauncher.IsRunning(exe));
+                    isGameRunning: () => m_Install.ExecutablePath is { } exe && GameLauncher.IsAnyRunning(exe, m_Install.Directory));
                 Say($"Updated to {package.Manifest.Version}. Downloaded {Size(plan.DownloadSize)} of {Size(package.Manifest.DownloadSize)}; every changed file was checked.", StatusTone.Good);
             }
             else
             {
                 await m_Installer.InstallAsync(package, job.InstallDirectory, progress, m_InstallCts.Token);
-                m_Settings.InstallDirectory = job.InstallDirectory;
+                m_Settings.SetDirectoryFor(job.Channel, job.InstallDirectory);
                 Save();
                 Say($"D.M.TVR {package.Manifest.Version} is installed. Every file was checked.", StatusTone.Good);
             }
@@ -273,7 +274,7 @@ public sealed partial class MainViewModel
         RollbackArmed = false;
         try
         {
-            var v = m_Installer.Rollback(dir, () => m_Install.ExecutablePath is { } exe && GameLauncher.IsRunning(exe));
+            var v = m_Installer.Rollback(dir, () => m_Install.ExecutablePath is { } exe && GameLauncher.IsAnyRunning(exe, m_Install.Directory));
             Say($"Back on version {v}. Your saves weren't touched.", StatusTone.Good);
         }
         catch (Exception e) when (e is IntegrityException or IOException or UnauthorizedAccessException)

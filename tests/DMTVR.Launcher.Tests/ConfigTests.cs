@@ -22,7 +22,9 @@ public class ConfigTests
         // Owner 2026-12-09: always the latest release of the (private) game repo.
         Assert.Equal("DMTVRPROJECT", c.Channels["stable"].Repo);
         Assert.True(c.Channels["stable"].RequiresSignIn);
-        Assert.Single(c.Channels);
+        Assert.Equal(new[] { "playtest", "stable" }, c.Channels.Keys.Order());
+        Assert.Equal("DMTVRPROJECT", c.Channels["playtest"].Repo);
+        Assert.True(c.Channels["playtest"].RequiresSignIn);
         Assert.Null(c.Links.Discord);   // owner has not given one yet
         Assert.Null(c.Links.Website);
         Assert.True(c.CanSignIn);       // the owner's "D.M.TVR Launcher" GitHub App

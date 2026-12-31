@@ -32,7 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(LauncherConfig config, LauncherSettings settings, SettingsStore store, AppPaths paths, ILog log, IShell shell)
     {
         m_Config = config; m_Settings = settings; m_Store = store; m_Paths = paths; m_Log = log; m_Shell = shell;
-        m_Install = InstallDetector.Inspect(settings.InstallDirectory, config);
+        m_Install = InstallDetector.Inspect(settings.DirectoryFor(settings.Channel), config);
         launchArguments = settings.LaunchArguments;
 
         m_Poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
@@ -79,6 +79,10 @@ public sealed partial class MainViewModel : ObservableObject
         set { if (value) SetMode(DisplayMode.FlatScreen); }
     }
 
+    /// <summary>The folder of the channel in use: stable and playtest builds never share one.</summary>
+    string? GameDirectory { get => m_Settings.DirectoryFor(Channel); set => m_Settings.SetDirectoryFor(Channel, value); }
+    string DefaultGameDirectory => Channel == "stable" ? m_Paths.DefaultInstallDirectory : m_Paths.DefaultInstallDirectory + " Playtest";
+
     void SetMode(DisplayMode mode)
     {
         if (m_Settings.DisplayMode == mode) return;
@@ -91,9 +95,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void Refresh()
     {
-        m_Install = InstallDetector.Inspect(m_Settings.InstallDirectory, m_Config);
+        m_Install = InstallDetector.Inspect(GameDirectory, m_Config);
         bool wasRunning = m_GameRunning;
-        m_GameRunning = m_Install.ExecutablePath is not null && GameLauncher.IsRunning(m_Install.ExecutablePath);
+        m_GameRunning = m_Install.ExecutablePath is not null && GameLauncher.IsAnyRunning(m_Install.ExecutablePath, m_Install.Directory);
         if (wasRunning && !m_GameRunning) { m_Log.Info("Game closed."); Say(null); }
 
         bool updateAvailable = UpdateAvailable || HandBuildUpdate;
@@ -110,10 +114,10 @@ public sealed partial class MainViewModel : ObservableObject
             InstallStatus.Damaged => "Needs attention",
             _ => "Not installed",
         };
-        var dir = m_Settings.InstallDirectory;
+        var dir = GameDirectory;
         InstallFolderText = dir ?? "No folder chosen";
         CanOpenGameFolder = dir is not null && Directory.Exists(dir);
-        FreeSpaceText = FreeSpace(dir ?? m_Paths.DefaultInstallDirectory);
+        FreeSpaceText = FreeSpace(dir ?? DefaultGameDirectory);
 
         var update = UpdateStatus();
         if (IsInstalling) { StatusText = ProgressStageText; StatusTone = StatusTone.Good; }
@@ -180,8 +184,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            var args = GameLauncher.BuildArguments(m_Settings.DisplayMode, m_Install.Directory!, m_Settings.LaunchArguments);
-            using var p = GameLauncher.Start(m_Install.ExecutablePath!, m_Install.Directory!, args);
+            var exe = GameLauncher.ExecutableFor(m_Settings.DisplayMode, m_Install.ExecutablePath!, m_Install.Directory!);
+            var args = GameLauncher.BuildArguments(m_Settings.DisplayMode, m_Install.Directory!, m_Settings.LaunchArguments, exe);
+            using var p = GameLauncher.Start(exe, m_Install.Directory!, args);
             m_Log.Info($"Started game (pid {p.Id}) with: {string.Join(' ', args)}");
             Say(m_Settings.DisplayMode == DisplayMode.FlatScreen ? "Starting D.M.TVR on your monitor..." : "Starting D.M.TVR in VR...", StatusTone.Good);
             m_GameRunning = true;
@@ -196,7 +201,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     void LocateGame()
     {
-        var picked = m_Shell.PickFolder("Choose the folder that contains DMTVR.exe", m_Settings.InstallDirectory);
+        var picked = m_Shell.PickFolder("Choose the folder that contains DMTVR.exe", GameDirectory);
         if (picked is null) return;
         if (!PathGuard.IsUsableInstallDirectory(picked, out var why)) { Say(why, StatusTone.Error); Refresh(); return; }
         var state = InstallDetector.Inspect(picked, m_Config);
@@ -206,7 +211,7 @@ public sealed partial class MainViewModel : ObservableObject
             Refresh();
             return;
         }
-        m_Settings.InstallDirectory = picked;
+        GameDirectory = picked;
         Save();
         m_Log.Info($"Game folder set to {picked} ({state.Status}).");
         Say(null);
@@ -218,7 +223,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand] void OpenGitHub() { if (m_Config.Links.GitHub is { } u) m_Shell.OpenUrl(u); }
     [RelayCommand] void OpenDiscord() { if (m_Config.Links.Discord is { } u) m_Shell.OpenUrl(u); }
     [RelayCommand] void OpenWebsite() { if (m_Config.Links.Website is { } u) m_Shell.OpenUrl(u); }
-    [RelayCommand] void OpenGameFolder() { if (m_Settings.InstallDirectory is { } d) m_Shell.OpenFolder(d); }
+    [RelayCommand] void OpenGameFolder() { if (GameDirectory is { } d) m_Shell.OpenFolder(d); }
     [RelayCommand] void OpenLogs() => m_Shell.OpenFolder(m_Paths.Logs);
 
     partial void OnLaunchArgumentsChanged(string value)
@@ -243,6 +248,7 @@ public sealed partial class MainViewModel : ObservableObject
         m_Store.Reset();
         var defaults = new LauncherSettings();
         m_Settings.InstallDirectory = defaults.InstallDirectory;
+        m_Settings.PlaytestDirectory = defaults.PlaytestDirectory;
         m_Settings.DisplayMode = defaults.DisplayMode;
         m_Settings.LaunchArguments = defaults.LaunchArguments;
         LaunchArguments = "";

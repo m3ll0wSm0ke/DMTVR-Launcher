@@ -160,3 +160,10 @@ The owner asked for the launcher to always use the latest release of `m3ll0wSm0k
 - Every start runs a forced check (game releases, then the launcher's own releases); ETags keep an unchanged check cheap. The "Check for updates when the launcher opens" switch was removed.
 - A hand-added (Unmanaged) folder plus an installable release shows DOWNLOAD UPDATE: it runs verify-and-repair against the latest manifest, replacing only the differing files, and then the folder is managed (with auto-download on, this happens by itself).
 - Publishing: after the normal game release exists (zip + APK), run `tools/attach_to_game_release.sh --build "<Builds/name>" --tag <tag>`; it signs, packs and uploads the launcher files to that release and records the version in `tools/game-version.txt` (commit it).
+
+## Playtest channel: D.M.TVR 2.0 pre-releases (2026-12-31, launcher 1.0.5)
+
+- `playtest` = the same private repo, `includePreReleases: true`. Stable ignores pre-releases, so nobody is moved to 2.0 without choosing it.
+- Playtest builds have their own folder (`PlaytestDirectory` in settings.json, default "<default folder> Playtest"). The two channels never share a folder.
+- An Unreal build is two programs: `Headset/DMTVR.exe` and `Flat/DMTVRFlat.exe`. VR / FLAT SCREEN picks one (`GameLauncher.ExecutableFor`). Their `Saved` folders (settings, browser sign-ins) are protected.
+- Publishing: `tools/publish_unreal_prerelease.sh --build <folder> --version 2.0.0-pre.N --notes notes.md [--dry]`. It uploads to a draft first and never touches the stable release.

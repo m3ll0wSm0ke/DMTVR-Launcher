@@ -53,7 +53,10 @@ public static class InstallDetector
         var exeRelative = record?.Executable ?? config.GameExecutable;
         var exe = PathGuard.ResolveUnder(directory, exeRelative);
         var data = PathGuard.ResolveUnder(directory, config.GameDataFolder);
-        bool hasGame = File.Exists(exe) && System.IO.Directory.Exists(data);
+        // The Unreal builds (2.0 on) have no Unity data folder: Headset/DMTVR.exe and Flat/DMTVRFlat.exe, each with its own files.
+        bool unreal = Game.GameLauncher.IsUnreal(directory);
+        if (record is null && unreal) exe = PathGuard.ResolveUnder(directory, Game.GameLauncher.HeadsetExe);
+        bool hasGame = File.Exists(exe) && (unreal || System.IO.Directory.Exists(data));
 
         if (record is not null)
             return hasGame

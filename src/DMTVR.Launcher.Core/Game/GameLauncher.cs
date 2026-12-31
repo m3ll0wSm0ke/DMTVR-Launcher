@@ -7,10 +7,33 @@ namespace DMTVR.Launcher.Core.Game;
 /// <summary>Starts the game and tells whether it is running. No shell, no scripts: the verified exe only.</summary>
 public static class GameLauncher
 {
+    /// <summary>The two programs of the Unreal builds (2.0 on); the game's own menu switches between them as well.</summary>
+    public const string HeadsetExe = "Headset/DMTVR.exe", FlatExe = "Flat/DMTVRFlat.exe";
+
+    static string In(string directory, string relative) => Path.GetFullPath(Path.Combine(directory, relative));
+    static bool Same(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsUnreal(string directory) => File.Exists(In(directory, HeadsetExe)) && File.Exists(In(directory, FlatExe));
+    static bool IsUnrealExe(string exe, string directory) => Same(exe, In(directory, HeadsetExe)) || Same(exe, In(directory, FlatExe));
+
+    /// <summary>The program to start for VR or flat screen: Unity has one for both, Unreal one each.</summary>
+    public static string ExecutableFor(DisplayMode mode, string executable, string directory) =>
+        !IsUnrealExe(executable, directory) ? executable : In(directory, mode == DisplayMode.FlatScreen ? FlatExe : HeadsetExe);
+
+    /// <summary>Running in either mode: the player may have switched inside the game.</summary>
+    public static bool IsAnyRunning(string? executable, string? directory) =>
+        IsRunning(executable) || (executable is not null && directory is not null && IsUnrealExe(executable, directory)
+            && (IsRunning(In(directory, HeadsetExe)) || IsRunning(In(directory, FlatExe))));
+
     /// <summary>The arguments the game's own "Play DMTVR" shortcuts use, plus the player's extra ones.</summary>
-    public static IReadOnlyList<string> BuildArguments(DisplayMode mode, string installDirectory, string extraArguments)
+    public static IReadOnlyList<string> BuildArguments(DisplayMode mode, string installDirectory, string extraArguments, string? executable = null)
     {
         var args = new List<string>();
+        if (executable is not null && IsUnrealExe(executable, installDirectory))
+        {
+            args.AddRange(Tokenize(extraArguments));   // each program knows its own mode and writes its own log
+            return args;
+        }
         if (mode == DisplayMode.FlatScreen) args.Add("-flat");
         args.Add("-logFile");
         args.Add(Path.Combine(installDirectory, "Logs", "Player.log"));

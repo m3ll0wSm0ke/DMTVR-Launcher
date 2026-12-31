@@ -16,6 +16,15 @@ public sealed class LauncherSettings
     public int Schema { get; set; } = CurrentSchema;
     /// <summary>Install folder; null until the player chooses one or the launcher installs the game.</summary>
     public string? InstallDirectory { get; set; }
+    /// <summary>The playtest builds live in a folder of their own, so the stable game and its saves stay as they are.</summary>
+    public string? PlaytestDirectory { get; set; }
+    /// <summary>The game folder of a channel.</summary>
+    public string? DirectoryFor(string channel) => channel == "stable" ? InstallDirectory : PlaytestDirectory;
+    public void SetDirectoryFor(string channel, string? directory)
+    {
+        if (channel == "stable") InstallDirectory = directory;
+        else PlaytestDirectory = directory;
+    }
     public DisplayMode DisplayMode { get; set; } = DisplayMode.VirtualReality;
     /// <summary>Extra command-line arguments for the game, added after the launcher's own.</summary>
     public string LaunchArguments { get; set; } = "";
@@ -38,6 +47,8 @@ public sealed class LauncherSettings
         if (Schema != CurrentSchema) { fixes.Add($"schema {Schema} -> {CurrentSchema}"); Schema = CurrentSchema; }
         if (InstallDirectory is not null && !PathGuard.IsUsableInstallDirectory(InstallDirectory, out var why))
         { fixes.Add($"install folder dropped ({why})"); InstallDirectory = null; }
+        if (PlaytestDirectory is not null && !PathGuard.IsUsableInstallDirectory(PlaytestDirectory, out var whyNot))
+        { fixes.Add($"playtest folder dropped ({whyNot})"); PlaytestDirectory = null; }
         if (!Enum.IsDefined(DisplayMode)) { fixes.Add("display mode reset"); DisplayMode = DisplayMode.VirtualReality; }
         LaunchArguments ??= "";
         if (LaunchArguments.Length > MaxLaunchArgumentsLength || LaunchArguments.Any(char.IsControl))

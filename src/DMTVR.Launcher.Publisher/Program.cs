@@ -61,7 +61,7 @@ try
             key.ImportFromPem(File.ReadAllText(Arg(args, "--key")));
 
             var manifest = PackBuilder.Build(Arg(args, "--build"), outDir,
-                new PackBuilder.Options(config.GameId, v!.ToString(), channel, config.GameExecutable, config.ProtectedPaths),
+                new PackBuilder.Options(config.GameId, v!.ToString(), channel, args.Contains("--executable") ? Arg(args, "--executable") : config.GameExecutable, config.ProtectedPaths),
                 Console.WriteLine);
             var bytes = manifest.ToBytes();
             File.WriteAllBytes(Path.Combine(outDir, "dmtvr-manifest.json"), bytes);

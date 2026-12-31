@@ -59,8 +59,16 @@ public sealed partial class MainViewModel
     void SetChannel(string channel)
     {
         if (m_Settings.Channel == channel) return;
+        if (IsInstalling)   // one thing at a time: a download belongs to the channel it was started on
+        {
+            OnPropertyChanged(nameof(IsStableChannel)); OnPropertyChanged(nameof(IsPlaytestChannel));
+            return;
+        }
         m_Settings.Channel = channel;
+        m_LastCheck = null;               // the other channel's release must never be offered for this folder
         Save();
+        Say(null);
+        Refresh();
         OnPropertyChanged(nameof(IsStableChannel)); OnPropertyChanged(nameof(IsPlaytestChannel)); OnPropertyChanged(nameof(ChannelLabel));
         m_Log.Info($"Channel: {channel}");
         _ = CheckAsync(force: false);
@@ -85,6 +93,7 @@ public sealed partial class MainViewModel
                 if (token is null) { ShowRelease(null, "D.M.TVR's builds are private on GitHub. Sign in with a GitHub account that has access to download them.", false); return; }
             }
             var check = await m_Releases.CheckAsync(channel, repo, includePreReleases: channel != "stable", token, force, CancellationToken.None);
+            if (channel != Channel) return;   // the player picked the other channel meanwhile: asked again below
             if (check.Problem == FetchOutcome.Unauthorized) SignOut();
             m_LastCheck = check;
             NeedsAppAccess = check.Problem == FetchOutcome.NotFound && token is not null;
@@ -98,6 +107,7 @@ public sealed partial class MainViewModel
         {
             IsChecking = false;
             Refresh();
+            if (channel != Channel) _ = CheckAsync(force: false);
         }
         MaybeAutoUpdate();
         await RefreshArtworkAsync();
